@@ -167,15 +167,15 @@
             </div>
             <div>
                 <dt>{{ __('ui.home.accounts') }}</dt>
-                <dd>{{ number_format($server['accounts']) }}</dd>
+                <dd>{{ $server['accounts'] === null ? '—' : number_format($server['accounts']) }}</dd>
             </div>
             <div>
                 <dt>{{ __('ui.home.characters') }}</dt>
-                <dd>{{ number_format($server['characters']) }}</dd>
+                <dd>{{ $server['characters'] === null ? '—' : number_format($server['characters']) }}</dd>
             </div>
             <div>
                 <dt>{{ __('ui.home.guilds') }}</dt>
-                <dd>{{ number_format($server['guilds']) }}</dd>
+                <dd>{{ $server['guilds'] === null ? '—' : number_format($server['guilds']) }}</dd>
             </div>
         </dl>
     </section>

@@ -605,6 +605,8 @@ return [
         'hide_password' => 'Hide',
         'submit' => 'Enter account',
         'failed' => 'The supplied account details are invalid or the account is blocked.',
+        'unavailable' => 'Sign-in is temporarily unavailable. Please try again in a few minutes.',
+        'locked' => 'Too many failed attempts. Try again in :minutes min.',
     ],
     'registration' => [
         'title' => 'Create game account · MuOnline Web',
@@ -638,7 +640,7 @@ return [
         'email_invalid' => 'Enter a valid email address.',
         'email_length' => 'The email address may not exceed 50 characters.',
         'password_required' => 'Enter a password.',
-        'password_length' => 'The password must contain between 4 and 10 characters.',
+        'password_length' => 'The password must contain between 4 and :maximum characters.',
         'password_confirmation' => 'The repeated password does not match.',
         'legacy_characters' => 'Use only Latin letters, numbers, hyphens and underscores.',
     ],

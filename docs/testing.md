@@ -228,7 +228,7 @@ extended-vault ownership and lossless preservation of the client-matched records
 `mudevs-season-21-warehouse-items.json` contains serial-anonymized item captures
 and expected metadata from owner-supplied tooltips; unit tests use these without
 connecting to the game server. The S21 read bundle is now registered and included
-in `tests/profile-matrix.txt`; `test-all` checks all four profiles. The native
+in `tests/profile-matrix.txt`; `test-all` checks every listed profile. The native
 integration suite still explicitly selects its S21 repositories and sanitized
 schema. `MuDevsSeason21WebsiteTest` separately exercises native login, the
 private dashboard, balances, public pages, event administration and unavailable

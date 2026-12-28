@@ -655,6 +655,11 @@ $eventConfiguration = [
                 'source' => 'Data/MuCastleData.dat states 7 and 8; cycle anchor from dbo.MuCastle_DATA',
             ],
         ],
+        // The schedule lives in the OpenMU server, so it starts empty here instead of guessing times.
+        'openmu_season_6' => [
+            'name' => 'OpenMU Season 6',
+            'events' => [],
+        ],
         'muemu_season_6' => [
             'name' => 'MuEMU Season 6 Update 32',
             'reference' => 'Data/Event/*.dat from the tested MuEMU Season 6 Update 32 server files',

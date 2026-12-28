@@ -20,6 +20,8 @@ final readonly class GameVersionCapabilities
      * @param  bool  $vipResetRules  The schema stores VIP time, so resets can have their own VIP level and price.
      * @param  bool  $weeklyContest  The game server runs a weekly event contest and records server firsts.
      * @param  list<string>|null  $availableRoutes  Reviewed route names for a staged adapter; null permits the complete website.
+     * @param  bool  $accountsThroughApi  The game server API owns login and registration, so no game database is used for accounts.
+     * @param  int  $accountPasswordMaximumLength  The longest password the game client can send.
      */
     public function __construct(
         public bool $grandResets,
@@ -43,6 +45,8 @@ final readonly class GameVersionCapabilities
         public bool $classChangeReplacesSkills = false,
         public bool $vipResetRules = false,
         public bool $weeklyContest = false,
+        public bool $accountsThroughApi = false,
+        public int $accountPasswordMaximumLength = 10,
     ) {}
 
     /**

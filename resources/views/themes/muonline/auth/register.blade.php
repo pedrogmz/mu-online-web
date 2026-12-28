@@ -1,3 +1,4 @@
+@inject('gameVersionProfile', 'App\Game\Versions\Contracts\GameVersionProfile')
 @extends('layouts.app')
 
 @section('title', __('ui.registration.title'))
@@ -13,9 +14,9 @@
                 {{ __('ui.registration.intro') }}
             </p>
             <div class="mt-8 grid gap-3 sm:grid-cols-3">
-                <div class="outcome-card"><span>{{ __('ui.registration.accounts') }}</span><strong>{{ number_format($realmStatistics['accounts']) }}</strong></div>
-                <div class="outcome-card"><span>{{ __('ui.registration.characters') }}</span><strong>{{ number_format($realmStatistics['characters']) }}</strong></div>
-                <div class="outcome-card"><span>{{ __('ui.registration.guilds') }}</span><strong>{{ number_format($realmStatistics['guilds']) }}</strong></div>
+                <div class="outcome-card"><span>{{ __('ui.registration.accounts') }}</span><strong>{{ $realmStatistics['accounts'] === null ? '—' : number_format($realmStatistics['accounts']) }}</strong></div>
+                <div class="outcome-card"><span>{{ __('ui.registration.characters') }}</span><strong>{{ $realmStatistics['characters'] === null ? '—' : number_format($realmStatistics['characters']) }}</strong></div>
+                <div class="outcome-card"><span>{{ __('ui.registration.guilds') }}</span><strong>{{ $realmStatistics['guilds'] === null ? '—' : number_format($realmStatistics['guilds']) }}</strong></div>
             </div>
         </section>
 
@@ -93,7 +94,7 @@
                             :type="passwordVisible ? 'text' : 'password'"
                             name="password"
                             minlength="4"
-                            maxlength="10"
+                            maxlength="{{ $gameVersionProfile->capabilities()->accountPasswordMaximumLength }}"
                             pattern="[A-Za-z0-9_-]+"
                             autocomplete="new-password"
                             required
@@ -106,7 +107,7 @@
                             :type="passwordVisible ? 'text' : 'password'"
                             name="password_confirmation"
                             minlength="4"
-                            maxlength="10"
+                            maxlength="{{ $gameVersionProfile->capabilities()->accountPasswordMaximumLength }}"
                             pattern="[A-Za-z0-9_-]+"
                             autocomplete="new-password"
                             required

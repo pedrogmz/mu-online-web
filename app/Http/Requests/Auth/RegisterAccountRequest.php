@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Game\Versions\Contracts\GameVersionProfile;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,8 @@ final class RegisterAccountRequest extends FormRequest
      */
     public function rules(): array
     {
+        $passwordMaximumLength = app(GameVersionProfile::class)->capabilities()->accountPasswordMaximumLength;
+
         return [
             'username' => [
                 'required',
@@ -43,7 +46,7 @@ final class RegisterAccountRequest extends FormRequest
                 'required',
                 'string',
                 'min:4',
-                'max:10',
+                'max:'.$passwordMaximumLength,
                 'regex:/\A[A-Za-z0-9_-]+\z/',
                 'confirmed',
             ],
@@ -62,6 +65,10 @@ final class RegisterAccountRequest extends FormRequest
      */
     public function messages(): array
     {
+        $passwordLengthMessage = __('ui.registration.password_length', [
+            'maximum' => app(GameVersionProfile::class)->capabilities()->accountPasswordMaximumLength,
+        ]);
+
         return [
             'username.required' => __('ui.registration.username_required'),
             'username.min' => __('ui.registration.username_length'),
@@ -71,8 +78,8 @@ final class RegisterAccountRequest extends FormRequest
             'email.email' => __('ui.registration.email_invalid'),
             'email.max' => __('ui.registration.email_length'),
             'password.required' => __('ui.registration.password_required'),
-            'password.min' => __('ui.registration.password_length'),
-            'password.max' => __('ui.registration.password_length'),
+            'password.min' => $passwordLengthMessage,
+            'password.max' => $passwordLengthMessage,
             'password.regex' => __('ui.registration.legacy_characters'),
             'password.confirmed' => __('ui.registration.password_confirmation'),
             'recaptcha_token.required' => __('ui.registration.recaptcha_failed'),

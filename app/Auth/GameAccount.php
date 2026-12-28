@@ -10,10 +10,12 @@ use Illuminate\Contracts\Auth\Authenticatable;
 final readonly class GameAccount implements Authenticatable
 {
     /**
-     * Creates an authenticated account identity from a MEMB_INFO record.
+     * Creates an authenticated account identity.
+     *
+     * @param  int|null  $guid  Legacy MEMB_INFO identifier; null when the game server API owns the accounts.
      */
     public function __construct(
-        public int $guid,
+        public ?int $guid,
         public string $username,
         public string $displayName,
         public ?string $email,

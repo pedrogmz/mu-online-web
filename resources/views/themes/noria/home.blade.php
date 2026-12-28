@@ -144,9 +144,9 @@
         <dl class="noria-figures">
             <div><dt>{{ __('ui.home.experience') }}</dt><dd>{{ $server['experience'] }}</dd></div>
             <div><dt>{{ __('ui.home.drop') }}</dt><dd>{{ $server['drop'] }}</dd></div>
-            <div><dt>{{ __('ui.home.accounts') }}</dt><dd>{{ number_format($server['accounts']) }}</dd></div>
-            <div><dt>{{ __('ui.home.characters') }}</dt><dd>{{ number_format($server['characters']) }}</dd></div>
-            <div><dt>{{ __('ui.home.guilds') }}</dt><dd>{{ number_format($server['guilds']) }}</dd></div>
+            <div><dt>{{ __('ui.home.accounts') }}</dt><dd>{{ $server['accounts'] === null ? '—' : number_format($server['accounts']) }}</dd></div>
+            <div><dt>{{ __('ui.home.characters') }}</dt><dd>{{ $server['characters'] === null ? '—' : number_format($server['characters']) }}</dd></div>
+            <div><dt>{{ __('ui.home.guilds') }}</dt><dd>{{ $server['guilds'] === null ? '—' : number_format($server['guilds']) }}</dd></div>
         </dl>
     </section>
 

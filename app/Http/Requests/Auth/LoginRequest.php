@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Game\Versions\Contracts\GameVersionProfile;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -24,9 +25,11 @@ final class LoginRequest extends FormRequest
      */
     public function rules(): array
     {
+        $passwordMaximumLength = app(GameVersionProfile::class)->capabilities()->accountPasswordMaximumLength;
+
         return [
             'username' => ['required', 'string', 'max:10'],
-            'password' => ['required', 'string', 'max:10'],
+            'password' => ['required', 'string', 'max:'.$passwordMaximumLength],
         ];
     }
 }

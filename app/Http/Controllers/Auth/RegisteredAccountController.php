@@ -76,7 +76,6 @@ final class RegisteredAccountController extends Controller
     public function store(
         RegisterAccountRequest $request,
         RegisterGameAccount $registerGameAccount,
-        SendAccountActivationLink $sendAccountActivationLink,
         RecaptchaV3Verifier $recaptchaV3Verifier,
         RecordAccountSignup $recordAccountSignup,
     ): RedirectResponse {
@@ -115,7 +114,8 @@ final class RegisteredAccountController extends Controller
         ));
 
         if ($registration->requiresEmailVerification) {
-            $sendAccountActivationLink->handle(
+            // Resolved here because profiles without email verification have no activation adapter.
+            app(SendAccountActivationLink::class)->handle(
                 accountId: $registration->accountId,
                 email: $request->email(),
             );

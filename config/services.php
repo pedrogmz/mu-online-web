@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    'openmu' => [
+        'url' => env('OPENMU_API_URL'),
+        'website_key' => env('OPENMU_WEBSITE_API_KEY'),
+        'timeout_seconds' => max(1, (int) env('OPENMU_API_TIMEOUT_SECONDS', 10)),
+    ],
+
     'recaptcha' => [
         'enabled' => filter_var(env('RECAPTCHA_ENABLED', false), FILTER_VALIDATE_BOOL),
         'site_key' => env('RECAPTCHA_SITE_KEY'),

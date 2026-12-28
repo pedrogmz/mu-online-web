@@ -187,6 +187,34 @@ selectors must not mix versions. Another server distribution or custom profile
 can be requested at
 [office@interweb.bg](mailto:office@interweb.bg).
 
+### OpenMU accounts
+
+`openmu_season_6` keeps the accounts in OpenMU. Login, registration and server
+status call the website API of the OpenMU admin panel; the application never
+opens the OpenMU database. Features without an OpenMU adapter, such as the
+market, the shop and character services, return `404`. Rankings stay empty.
+
+1. In the OpenMU admin panel create an API key with the website manager role and
+   select only the `Status`, `Register` and `Login` functions. Note its expiry:
+   an expired key stops every login.
+2. Configure the application:
+
+```dotenv
+GAME_SERVER_PROFILE=openmu_season_6
+GAME_EVENT_PROFILE=openmu_season_6
+GAME_WRITES_ENABLED=true
+OPENMU_API_URL=http://openmu-server:8080
+OPENMU_WEBSITE_API_KEY=
+```
+
+`OPENMU_API_URL` must be reachable from the application containers. Keep it on a
+private network or use HTTPS, because it carries player passwords.
+`GAME_DATA_SOURCE`, the `GAME_DB_*` values and `GAME_ACCOUNT_PASSWORD_SCHEME` are
+not used. The event schedule starts empty; add events in the administrator panel.
+
+OpenMU has no email activation, so a new account can enter the game at once. A
+ban does not end an open website session, but OpenMU still refuses the game login.
+
 ## Automatic SQL Server database first start
 
 SQLite remains convenient for a fixture-only evaluation. A live or production

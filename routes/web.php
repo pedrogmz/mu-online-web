@@ -42,7 +42,7 @@ use App\Http\Controllers\Account\VipPurchaseController;
 use App\Http\Controllers\Account\VoteClaimController;
 use App\Http\Controllers\Account\WebStorageController;
 use App\Http\Controllers\Account\ZenBankController;
-use App\Http\Controllers\AccountDashboardController;
+use App\Http\Controllers\AccountPageController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
 use App\Http\Controllers\Admin\CharacterEditController;
@@ -249,7 +249,7 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware(['auth', 'demo:account'])->group(function (): void {
-    Route::get('/account', AccountDashboardController::class)
+    Route::get('/account', AccountPageController::class)
         ->name('account.dashboard');
     Route::post('/polls/{poll}/votes', PollVoteController::class)
         ->middleware(['demo:blocked', 'throttle:poll-vote'])
