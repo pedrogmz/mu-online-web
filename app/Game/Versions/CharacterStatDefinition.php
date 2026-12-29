@@ -7,6 +7,14 @@ namespace App\Game\Versions;
  */
 final readonly class CharacterStatDefinition
 {
+    private const array SPANISH_LABELS = [
+        'strength' => 'Fuerza',
+        'agility' => 'Agilidad',
+        'vitality' => 'Vitalidad',
+        'energy' => 'Energía',
+        'command' => 'Mando',
+    ];
+
     /**
      * Creates one attribute with localized labels and its legacy column mapping.
      */
@@ -26,6 +34,10 @@ final readonly class CharacterStatDefinition
     {
         if ($locale === 'bg' && $this->labelBg !== '') {
             return $this->labelBg;
+        }
+
+        if ($locale === 'es') {
+            return self::SPANISH_LABELS[$this->key] ?? $this->labelEn;
         }
 
         return $this->labelEn;

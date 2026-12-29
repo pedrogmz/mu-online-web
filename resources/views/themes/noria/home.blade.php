@@ -47,10 +47,9 @@
                     <span class="noria-hero-accent block">{{ $websiteSettings->brandTitle }}</span>
                 </h1>
             @endif
-            <p class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-mist">{{ __('ui.home.intro') }}</p>
+            <p class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-mist">{{ $websiteSettings->webClientUrl === null ? __('ui.home.intro') : __('ui.home.intro_web_client') }}</p>
             <div class="mt-7 flex flex-wrap justify-center gap-3">
-                <a href="{{ route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
-                <x-play-online-button :url="$websiteSettings->webClientUrl" class="button-large" />
+                <a href="{{ $websiteSettings->webClientUrl ?? route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
             </div>
         </div>
     </section>

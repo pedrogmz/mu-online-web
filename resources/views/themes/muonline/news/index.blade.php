@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="relative overflow-hidden border-b border-white/8">
-        <div class="absolute inset-0 bg-[url('/images/backgrounds/default.jpg')] bg-cover bg-center opacity-20"></div>
+        <div class="page-art absolute inset-0 bg-[url('/images/backgrounds/kryon-battle.webp')] bg-cover bg-center opacity-20"></div>
         <div class="absolute inset-0 bg-gradient-to-b from-ink/35 via-ink/80 to-ink"></div>
         <div class="shell relative py-14 sm:py-20">
             <p class="eyebrow">{{ __('ui.news.eyebrow') }}</p>

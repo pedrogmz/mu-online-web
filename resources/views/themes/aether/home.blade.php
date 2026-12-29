@@ -31,14 +31,14 @@
             </h1>
 
             <p class="mt-8 max-w-xl text-lg leading-8 text-silver">
-                {{ __('ui.home.intro') }}
+                {{ $websiteSettings->webClientUrl === null ? __('ui.home.intro') : __('ui.home.intro_web_client') }}
             </p>
 
             <x-launch-countdown :launch-at="$websiteSettings->launchAt" class="mt-8" />
 
             <div class="mt-10 flex flex-wrap gap-3">
-                <a href="{{ route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
-                <x-play-online-button :url="$websiteSettings->webClientUrl" class="button-large" />
+                <a href="{{ $websiteSettings->webClientUrl ?? route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
+                <x-hero-register-button :web-client-url="$websiteSettings->webClientUrl" />
                 <a href="{{ route('rankings') }}" class="button button-ghost button-large">{{ __('ui.home.explore_rankings') }}</a>
             </div>
         </div>

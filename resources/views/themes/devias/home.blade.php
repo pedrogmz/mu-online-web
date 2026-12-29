@@ -20,13 +20,13 @@
                     {{ $websiteSettings->brandTitle }}
                 </h1>
 
-                <p class="mt-5 max-w-lg text-lg leading-8">{{ __('ui.home.intro') }}</p>
+                <p class="mt-5 max-w-lg text-lg leading-8">{{ $websiteSettings->webClientUrl === null ? __('ui.home.intro') : __('ui.home.intro_web_client') }}</p>
 
                 <x-launch-countdown :launch-at="$websiteSettings->launchAt" class="mt-6" />
 
                 <div class="mt-7 flex flex-wrap gap-3">
-                    <a href="{{ route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
-                    <x-play-online-button :url="$websiteSettings->webClientUrl" class="button-large" />
+                    <a href="{{ $websiteSettings->webClientUrl ?? route('account.dashboard') }}" class="button button-primary button-large">{{ __('ui.home.start') }}</a>
+                    <x-hero-register-button :web-client-url="$websiteSettings->webClientUrl" />
                 </div>
             </div>
         </div>

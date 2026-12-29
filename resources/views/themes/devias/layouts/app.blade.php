@@ -80,7 +80,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#10233a">
-        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <x-site-icon />
 
         <title>{{ $pageTitle }}</title>
         @if ($metaDescription !== '')
