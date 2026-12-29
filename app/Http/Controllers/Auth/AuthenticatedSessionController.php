@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\Exceptions\AccountLoginUnavailable;
+use App\Auth\GameAccount;
+use App\Game\OpenMu\OpenMuSignInCharacters;
+use App\Game\Versions\Contracts\GameVersionProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Referrals\Actions\RecordAccountAddress;
@@ -25,26 +29,41 @@ final class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Authenticates a legacy account and rotates the session identifier.
+     * Authenticates a game account and rotates the session identifier.
      *
      * @throws ValidationException When the credentials or account state are invalid.
      */
     public function store(
         LoginRequest $request,
         RecordAccountAddress $recordAccountAddress,
+        GameVersionProfile $versionProfile,
+        OpenMuSignInCharacters $signInCharacters,
     ): RedirectResponse {
         $credentials = $request->safe()->only([
             'username',
             'password',
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        try {
+            $authenticated = Auth::attempt($credentials);
+        } catch (AccountLoginUnavailable $exception) {
+            throw ValidationException::withMessages([
+                'username' => $exception->userMessage(),
+            ]);
+        }
+
+        if (! $authenticated) {
             throw ValidationException::withMessages([
                 'username' => __('ui.auth.failed'),
             ]);
         }
 
         $request->session()->regenerate();
+        $account = Auth::user();
+
+        if ($account instanceof GameAccount && $versionProfile->capabilities()->accountsThroughApi) {
+            $signInCharacters->store($account->signInCharacters);
+        }
 
         rescue(fn () => $recordAccountAddress->handle(
             accountId: (string) Auth::id(),

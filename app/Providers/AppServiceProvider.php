@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\GameAccountUserProvider;
+use App\Auth\OpenMuAccountUserProvider;
 use App\Game\Clocks\PostgresRealmClock;
 use App\Game\Clocks\SqlServerRealmClock;
 use App\Game\Clocks\SystemRealmClock;
@@ -19,6 +20,7 @@ use App\Game\Contracts\NativeCreditsRepository;
 use App\Game\Contracts\RealmClock;
 use App\Game\Contracts\RealmReadRepository;
 use App\Game\Contracts\WeeklyContestRepository;
+use App\Game\OpenMu\OpenMuGameServerStatus;
 use App\Game\Repositories\EmptyAccountEmailDirectory;
 use App\Game\Repositories\FixtureRealmReadRepository;
 use App\Game\Repositories\LegacyGameAccountLookupRepository;
@@ -52,6 +54,7 @@ use App\Website\VisitorAnalytics;
 use App\Website\WebsiteSettings;
 use App\Website\WebsiteSettingsManager;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Http\Request;
@@ -139,7 +142,7 @@ class AppServiceProvider extends ServiceProvider
             $this->app->bind($contract, $adapter);
         }
 
-        if (config('game.data_source') !== 'database') {
+        if (! in_array(config('game.data_source'), ['database', 'api'], true)) {
             $this->app->bind(RealmReadRepository::class, FixtureRealmReadRepository::class);
             $this->app->bind(
                 CastleSiegeReadRepository::class,
@@ -154,9 +157,11 @@ class AppServiceProvider extends ServiceProvider
         $clockClass = config('game.data_source') === 'database'
             ? $databaseClockClass
             : SystemRealmClock::class;
-        $serverStatusClass = config('game.data_source') === 'database'
-            ? TcpGameServerStatus::class
-            : FixtureGameServerStatus::class;
+        $serverStatusClass = match (config('game.data_source')) {
+            'database' => TcpGameServerStatus::class,
+            'api' => OpenMuGameServerStatus::class,
+            default => FixtureGameServerStatus::class,
+        };
 
         $this->app->bind(RealmClock::class, $clockClass);
         $this->app->singleton(GameServerStatus::class, $serverStatusClass);
@@ -216,7 +221,7 @@ class AppServiceProvider extends ServiceProvider
             },
         );
         View::composer(
-            ['layouts.app', 'home'],
+            ['layouts.app', 'home', 'account.overview'],
             function (LaravelView $view): void {
                 $websiteSettings = $this->app->make(WebsiteSettingsManager::class)->current();
 
@@ -255,10 +260,16 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        Auth::provider('game_accounts', function (Application $application): GameAccountUserProvider {
+        Auth::provider('game_accounts', function (Application $application): UserProvider {
+            $versionProfile = $application->make(GameVersionProfile::class);
+
+            if ($versionProfile->capabilities()->accountsThroughApi) {
+                return $application->make(OpenMuAccountUserProvider::class);
+            }
+
             return new GameAccountUserProvider(
                 database: $application->make(DatabaseManager::class),
-                versionProfile: $application->make(GameVersionProfile::class),
+                versionProfile: $versionProfile,
                 darksTeamMd5PasswordCodec: $application->make(DarksTeamMd5PasswordCodec::class),
             );
         });
@@ -268,6 +279,12 @@ class AppServiceProvider extends ServiceProvider
             $limiterKey = Str::transliterate($username.'|'.$request->ip());
 
             return Limit::perMinute(5)->by($limiterKey);
+        });
+
+        RateLimiter::for('game-ticket', function (Request $request): Limit {
+            $accountId = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+            return Limit::perMinute(5)->by('game-ticket|'.$accountId);
         });
 
         RateLimiter::for('registration', function (Request $request): Limit {

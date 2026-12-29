@@ -6,6 +6,7 @@ use App\CastleSiege\CastleSiegeEventProvider;
 use App\Game\Events\EventDefinition;
 use App\Game\Events\EventSchedule;
 use App\Game\Events\UpcomingEvent;
+use App\Game\OpenMu\OpenMuEventProvider;
 use DateTimeImmutable;
 
 /**
@@ -14,11 +15,12 @@ use DateTimeImmutable;
 final readonly class RealmEventSchedule
 {
     /**
-     * Creates the aggregate schedule from static and Castle Siege sources.
+     * Creates the aggregate schedule from static, Castle Siege and OpenMU sources.
      */
     public function __construct(
         private EventSchedule $eventSchedule,
         private CastleSiegeEventProvider $castleSiegeEventProvider,
+        private OpenMuEventProvider $openMuEventProvider,
     ) {}
 
     /**
@@ -34,6 +36,15 @@ final readonly class RealmEventSchedule
 
         if ($castleSiege !== null) {
             $events[] = $castleSiege;
+        }
+
+        $configuredKeys = array_column($events, 'key');
+
+        foreach ($this->openMuEventProvider->upcoming($now) as $event) {
+            // A schedule the administrator entered knows more than the next start.
+            if (! in_array($event->key, $configuredKeys, true)) {
+                $events[] = $event;
+            }
         }
 
         usort(

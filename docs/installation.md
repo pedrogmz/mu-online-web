@@ -187,6 +187,76 @@ selectors must not mix versions. Another server distribution or custom profile
 can be requested at
 [office@interweb.bg](mailto:office@interweb.bg).
 
+### OpenMU accounts
+
+`openmu_season_6` keeps the accounts in OpenMU. Login, registration, password
+changes, rankings, character profiles, events and server status call the website
+API of the OpenMU admin panel; the application never opens the OpenMU database.
+Features without an OpenMU adapter, such as the market, the shop, guild pages and
+character services, return `404`.
+
+1. In the OpenMU admin panel create an API key with the website manager role and
+   select only these functions: `website_status`, `website_register`,
+   `website_login`, `website_ranking`, `website_minigame_ranking`,
+   `website_events`, `website_character` and `website_change_password`. Note its
+   expiry: an expired key stops every login.
+2. Configure the application:
+
+```dotenv
+GAME_SERVER_PROFILE=openmu_season_6
+GAME_EVENT_PROFILE=openmu_season_6
+GAME_SERVER_NAME="My server"
+GAME_SERVER_VERSION="Season 6"
+GAME_WRITES_ENABLED=true
+OPENMU_API_URL=http://openmu-server:8080
+OPENMU_WEBSITE_API_KEY=
+```
+
+`OPENMU_API_URL` must be reachable from the application containers. Keep it on a
+private network or use HTTPS, because it carries player passwords.
+`GAME_DATA_SOURCE`, the `GAME_DB_*` values and `GAME_ACCOUNT_PASSWORD_SCHEME` are
+not used.
+
+What OpenMU publishes, and what the website therefore shows:
+
+- Rankings hold the hundred best characters, overall or per class line, and the
+  hundred best of Blood Castle, Devil Square, Chaos Castle and Illusion Temple.
+  There is no guild, player killer or staff ranking, and nobody is shown as online.
+- Events show only their next start. An event the administrator adds in the panel
+  with the same key, such as `blood-castle`, replaces it and can show all its times.
+- The account page lists the characters as they were at the last login, because
+  OpenMU returns them only for a verified password.
+- A password cannot be changed while the account is in the game. The change does
+  not end sessions already open on other devices.
+
+Answers are shared for one minute. While OpenMU does not answer, the home and
+event pages stay open without this data; rankings and profiles return `503`.
+
+#### Playing with the website session
+
+`POST /game/ticket` gives the browser game a single-use ticket for the signed-in
+account, so the player does not log in again. Tickets live for 90 seconds.
+
+```dotenv
+OPENMU_LOGIN_TICKET_API_KEY=
+GAME_CLIENT_ORIGIN=https://play.example.com
+```
+
+- Create a second API key with the login ticket role. It can enter the game as
+  any account, so keep it only in this application.
+- `GAME_CLIENT_ORIGIN` is the only page allowed to ask for tickets. It must be a
+  subdomain of the website's domain, because the session cookie is `SameSite=Lax`.
+- Leave `SESSION_DOMAIN=null`; the game subdomain never needs the cookie itself.
+- Players must use one website address. Redirect `www` to the main domain, or a
+  session opened on `www` is missing when the game asks for its ticket.
+
+The route answers `201` with `token` and `expiresAt`, `401` without a session,
+`403` for another origin, `429` after five tickets in a short time and `503`
+while OpenMU does not answer.
+
+OpenMU has no email activation, so a new account can enter the game at once. A
+ban does not end an open website session, but OpenMU still refuses the game login.
+
 ## Automatic SQL Server database first start
 
 SQLite remains convenient for a fixture-only evaluation. A live or production
@@ -584,6 +654,40 @@ reverse-proxy stack.
 Use `/up` for process liveness and `/ready` for deployment readiness. The
 readiness endpoint checks the application database, cache and read-only game
 connection without exposing connection details.
+
+### Deployment on Coolify next to OpenMU
+
+`docker/docker-compose.coolify.yaml` runs the website with its own PostgreSQL and
+Redis, for the `openmu_season_6` profile. Nothing is built on the server: a push
+to `main` publishes both images to GHCR through `.github/workflows/ghcr.yml`.
+
+1. If the GHCR packages are private, the server must be signed in to `ghcr.io`
+   with a token that has `read:packages`.
+2. Create a Docker Compose resource with base directory `/` and compose location
+   `/docker/docker-compose.coolify.yaml`. Coolify and OpenMU must share the
+   external Docker network `openmu-network`, where OpenMU is `openmu-server`.
+3. Give the `nginx` service the website's domain and redirect `www` to it.
+4. Set the variables and deploy:
+
+```dotenv
+APP_URL=https://mu.example.com
+GAME_SERVER_NAME="My server"
+OPENMU_WEBSITE_API_KEY=
+```
+
+5. Create the administrator in the terminal of the `app` container with
+   `php artisan admin:create`.
+
+Optional variables are `GAME_SERVER_VERSION`, `GAME_TIMEZONE`, `WEB_TAG` (a
+`sha-<commit>` tag to roll back), `OPENMU_LOGIN_TICKET_API_KEY`,
+`GAME_CLIENT_ORIGIN` and the `MAIL_*` values. Keep `SERVICE_PASSWORD_WEBAPPKEY`
+and `SERVICE_PASSWORD_WEBDATABASE`: a new application key makes encrypted data
+unreadable, and the database keeps its first password.
+
+Migrations run at every start. The first start adds the legal pages, but no demo
+news or downloads. Behind Cloudflare, Nginx takes the visitor's address from
+`CF-Connecting-IP`; update the networks in `docker/nginx/external/default.conf`
+when Cloudflare publishes new ones.
 
 ## Scheduler and queue
 

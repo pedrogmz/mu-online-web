@@ -41,16 +41,20 @@ final readonly class RegisterGameAccount
     ): AccountRegistrationResult {
         $this->ensureRegistrationIsSupported();
 
-        $requiresEmailVerification = $this->websiteSettingsManager->current()->requireEmailVerification;
-        $requiredTables = ['MEMB_INFO'];
+        $capabilities = $this->versionProfile->capabilities();
+        $requiresEmailVerification = ! $capabilities->accountsThroughApi
+            && $this->websiteSettingsManager->current()->requireEmailVerification;
+        $requiredTables = $capabilities->accountsThroughApi ? [] : ['MEMB_INFO'];
 
-        if ($this->versionProfile->capabilities()->billingRecord) {
+        if ($capabilities->billingRecord) {
             $requiredTables[] = 'VI_CURR_INFO';
         }
 
         $settingsSnapshot = [
             'game_profile' => (string) config('game.profile.version'),
-            'password_scheme' => (string) config('game.account_password_scheme'),
+            'password_scheme' => $capabilities->accountsThroughApi
+                ? 'game_server'
+                : (string) config('game.account_password_scheme'),
             'required_tables' => $requiredTables,
             'require_email_verification' => $requiresEmailVerification,
         ];
@@ -95,7 +99,7 @@ final readonly class RegisterGameAccount
     }
 
     /**
-     * Rejects registration unless the verified plaintext adapter may write safely.
+     * Rejects registration unless the active adapter may write safely.
      */
     private function ensureRegistrationIsSupported(): void
     {
@@ -105,7 +109,9 @@ final readonly class RegisterGameAccount
         }
 
         $writesEnabled = (bool) config('game.writes_enabled', false);
-        $connectionReadOnly = (bool) config('database.connections.game.readonly', true);
+        $accountsThroughApi = $this->versionProfile->capabilities()->accountsThroughApi;
+        $connectionReadOnly = ! $accountsThroughApi
+            && (bool) config('database.connections.game.readonly', true);
 
         if (! $writesEnabled || $connectionReadOnly) {
             throw new AccountRegistrationRejected(
@@ -114,7 +120,7 @@ final readonly class RegisterGameAccount
             );
         }
 
-        if (GameAccountPasswordScheme::configuredFor((string) config('game.profile.key')) === null) {
+        if (! $accountsThroughApi && GameAccountPasswordScheme::configuredFor((string) config('game.profile.key')) === null) {
             throw new AccountRegistrationRejected(
                 AccountRegistrationBlockReason::PasswordSchemeUnsupported,
                 503,

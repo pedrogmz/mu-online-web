@@ -3,7 +3,7 @@
 namespace App\Game\Rankings;
 
 /**
- * Identifies each game event the Interweb server records, in the order the control panel lists them.
+ * Identifies each game event with a leaderboard, in the order the Interweb control panel lists them.
  */
 enum EventRankingEvent: string
 {
@@ -19,6 +19,8 @@ enum EventRankingEvent: string
     case Race = 'RACE';
     case Find = 'FIND';
     case Quiz = 'QUIZ';
+    case ChaosCastle = 'CC';
+    case IllusionTemple = 'IT';
 
     /**
      * Returns the stable lowercase key used in URLs and translations.
@@ -37,7 +39,7 @@ enum EventRankingEvent: string
     }
 
     /**
-     * Returns the selectable levels: castles or squares, or an empty list for single-level events.
+     * Returns the selectable levels on the Interweb server: castles or squares, or an empty list for single-level events.
      *
      * @return list<int>
      */

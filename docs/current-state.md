@@ -8,7 +8,10 @@ together with `AGENTS.md`, `docs/coding-standards.md`, `docs/product-ux.md` and
 
 MuOnline Web is a Laravel 13 monolith running on PHP 8.5. It supports the
 DarksTeam `darksteam_97d99i` and `darksteam_1_0m` profiles plus the isolated
-`muemu_season_6` and `mudevs_season_21` game and event profiles. S21 includes
+`muemu_season_6` and `mudevs_season_21` game and event profiles. The
+`openmu_season_6` profile covers login, registration, password changes, rankings,
+public characters, event starts and live server status through the OpenMU website
+API, without a game database. S21 includes
 reviewed character mutations, exact-item storage and economy operations, with
 the owner-confirmed scope below. Specialist systems retain explicit runtime
 gates; this is not blanket production certification. The frontend is server-rendered Blade

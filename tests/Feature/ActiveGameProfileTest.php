@@ -43,10 +43,14 @@ final class ActiveGameProfileTest extends TestCase
     {
         $expectedProfile = $this->expectedProfile();
         $versionProfile = $this->app->make(GameVersionProfile::class);
-        $databaseProfile = $this->app->make(GameDatabaseProfile::class);
 
         $this->assertSame($expectedProfile, $versionProfile->key());
-        $this->assertSame($versionProfile::class, $databaseProfile::class);
+
+        // A profile whose accounts live behind the server API has no game database to provision.
+        if (! $versionProfile->capabilities()->accountsThroughApi) {
+            $this->assertSame($versionProfile::class, $this->app->make(GameDatabaseProfile::class)::class);
+        }
+
         $this->assertSame($expectedProfile, config('game.profile.key'));
         $this->assertSame($expectedProfile, config('game.event_profile'));
         $this->assertIsArray(config('game_events.profiles.'.$expectedProfile));

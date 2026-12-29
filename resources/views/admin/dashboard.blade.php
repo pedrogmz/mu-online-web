@@ -48,7 +48,7 @@
                                     <div class="flex items-start justify-between gap-4">
                                         <div>
                                             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-steel">{{ $metric['label'] }}</p>
-                                            <p class="mt-3 font-display text-4xl text-white">{{ number_format($metric['value']) }}</p>
+                                            <p class="mt-3 font-display text-4xl text-white">{{ $metric['value'] === null ? '—' : number_format($metric['value']) }}</p>
                                         </div>
                                         <span class="grid size-10 place-items-center rounded-xl border border-gold/20 bg-gold/[0.06] text-gold" aria-hidden="true">
                                             {{ $metric['symbol'] }}

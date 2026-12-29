@@ -17,16 +17,16 @@ final readonly class RealmOverview
         public string $drop,
         public int $online,
         public int $capacity,
-        public int $accounts,
-        public int $characters,
-        public int $guilds,
+        public ?int $accounts,
+        public ?int $characters,
+        public ?int $guilds,
         public string $dataSource,
     ) {}
 
     /**
      * Converts the overview to the stable shape consumed by the Blade view.
      *
-     * @return array{name: string, version: string, experience: string, drop: string, online: int, capacity: int, accounts: int, characters: int, guilds: int, data_source: string}
+     * @return array{name: string, version: string, experience: string, drop: string, online: int, capacity: int, accounts: int|null, characters: int|null, guilds: int|null, data_source: string}
      */
     public function toArray(): array
     {

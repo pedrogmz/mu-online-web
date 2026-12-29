@@ -8,7 +8,7 @@ namespace App\Game\Data;
 final readonly class CharacterRankingEntry
 {
     /**
-     * Creates an immutable public character ranking entry.
+     * Creates an immutable public character ranking entry; null marks a value the game version does not publish.
      */
     public function __construct(
         public string $name,
@@ -18,10 +18,10 @@ final readonly class CharacterRankingEntry
         public string $image,
         public int $level,
         public int $resets,
-        public int $grandResets,
-        public int $pkCount,
-        public int $pkLevel,
-        public bool $online,
+        public ?int $grandResets,
+        public ?int $pkCount,
+        public ?int $pkLevel,
+        public ?bool $online,
         public string $imagePosition = 'center top',
         public ?int $masterLevel = null,
         public int $controlCode = 0,
@@ -38,7 +38,7 @@ final readonly class CharacterRankingEntry
     /**
      * Converts the entry to the stable shape consumed by the ranking view.
      *
-     * @return array{name: string, class_code: int, class: string, class_abbreviation: string, image: string, imagePosition?: string, level: int, masterLevel?: int, displayLevel?: int, resets: int, grand_resets: int, pk_count: int, pk_level: int, online: bool}
+     * @return array{name: string, class_code: int, class: string, class_abbreviation: string, image: string, imagePosition?: string, level: int, masterLevel?: int, displayLevel?: int, resets: int, grand_resets: int|null, pk_count: int|null, pk_level: int|null, online: bool|null}
      */
     public function toArray(): array
     {

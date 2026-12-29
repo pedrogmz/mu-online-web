@@ -13,4 +13,6 @@ enum AccountCredentialBlockReason: string
     case CurrentPasswordInvalid = 'current_password_invalid';
     case NoChanges = 'no_changes';
     case OperationInProgress = 'operation_in_progress';
+    case AccountOnline = 'account_online';
+    case OfflineLeveling = 'offline_leveling';
 }

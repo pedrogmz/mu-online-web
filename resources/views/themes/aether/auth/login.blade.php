@@ -1,3 +1,4 @@
+@inject('gameVersionProfile', 'App\Game\Versions\Contracts\GameVersionProfile')
 @inject('moduleManager', 'App\Modules\ModuleManager')
 @extends('layouts.app')
 
@@ -51,7 +52,7 @@
                         <input
                             :type="passwordVisible ? 'text' : 'password'"
                             name="password"
-                            maxlength="10"
+                            maxlength="{{ $gameVersionProfile->capabilities()->accountPasswordMaximumLength }}"
                             autocomplete="current-password"
                             class="w-full pr-20"
                             required
@@ -86,8 +87,10 @@
                 <p class="mt-3 text-center text-sm text-steel">
                     {{ __('ui.registration.have_no_account') }}
                     <a href="{{ route('register') }}" class="font-semibold text-gold hover:text-white">{{ __('ui.registration.open_form') }}</a>
-                    <span class="mx-2 text-steel">·</span>
-                    <a href="{{ route('account.activation.request') }}" class="font-semibold text-gold hover:text-white">{{ __('ui.activation.resend_link') }}</a>
+                    @if ($gameVersionProfile->capabilities()->allowsRoute('account.activation.request'))
+                        <span class="mx-2 text-steel">·</span>
+                        <a href="{{ route('account.activation.request') }}" class="font-semibold text-gold hover:text-white">{{ __('ui.activation.resend_link') }}</a>
+                    @endif
                 </p>
             @endif
         </section>

@@ -3,6 +3,7 @@
 use App\Game\Versions\Interweb97d99i\Interweb97d99iProfile;
 use App\Game\Versions\MuDevsSeason21\MuDevsSeason21Profile;
 use App\Game\Versions\MuEmuSeason6\MuEmuSeason6Profile;
+use App\Game\Versions\OpenMuSeason6\OpenMuSeason6Profile;
 use App\Game\Versions\Version1_0M\Version1_0MProfile;
 use App\Game\Versions\Version97d99i\Version97d99iProfile;
 
@@ -24,6 +25,10 @@ $serverProfileDefaults = match ($serverProfileKey) {
         'name' => 'MuOnline MuEMU Season 6',
         'version' => 'Season 6 Episode 3 Update 32',
     ],
+    'openmu_season_6' => [
+        'name' => 'MuOnline OpenMU Season 6',
+        'version' => 'Season 6 Episode 3',
+    ],
     default => [
         'name' => 'MuOnline 97d+99i',
         'version' => '97d + 99i',
@@ -31,7 +36,10 @@ $serverProfileDefaults = match ($serverProfileKey) {
 };
 
 return [
-    'data_source' => env('GAME_DATA_SOURCE', 'fixture'),
+    // OpenMU has no game database connection: its data always comes from the server API.
+    'data_source' => $serverProfileKey === 'openmu_season_6'
+        ? 'api'
+        : env('GAME_DATA_SOURCE', 'fixture'),
 
     's21_warehouse_preview_enabled' => filter_var(
         env('GAME_S21_WAREHOUSE_PREVIEW_ENABLED', false),
@@ -121,5 +129,6 @@ return [
         'darksteam_1_0m' => Version1_0MProfile::class,
         'muemu_season_6' => MuEmuSeason6Profile::class,
         'interweb_97d99i' => Interweb97d99iProfile::class,
+        'openmu_season_6' => OpenMuSeason6Profile::class,
     ],
 ];

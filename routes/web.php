@@ -3,6 +3,7 @@
 use App\Admin\Authorization\AdministratorPermission;
 use App\Http\Controllers\Account\AccountCredentialController;
 use App\Http\Controllers\Account\AccountDeletionRequestController;
+use App\Http\Controllers\Account\AccountPasswordController;
 use App\Http\Controllers\Account\AccountSecurityController;
 use App\Http\Controllers\Account\AuctionBidController;
 use App\Http\Controllers\Account\CharacterClassChangeController;
@@ -42,7 +43,7 @@ use App\Http\Controllers\Account\VipPurchaseController;
 use App\Http\Controllers\Account\VoteClaimController;
 use App\Http\Controllers\Account\WebStorageController;
 use App\Http\Controllers\Account\ZenBankController;
-use App\Http\Controllers\AccountDashboardController;
+use App\Http\Controllers\AccountPageController;
 use App\Http\Controllers\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
 use App\Http\Controllers\Admin\CharacterEditController;
@@ -87,6 +88,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredAccountController;
 use App\Http\Controllers\CharacterProfileController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\GameTicketController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\GuildProfileController;
 use App\Http\Controllers\InviteLinkController;
@@ -104,6 +106,7 @@ use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\VoteController;
 use App\Http\Controllers\WeeklyContestController;
+use App\Http\Middleware\EnsureGameClientOrigin;
 use App\Http\Middleware\SetLocale;
 use App\Modules\ServerModule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -248,8 +251,14 @@ Route::middleware('guest')->group(function (): void {
         ->name('login.store');
 });
 
+// The game client lives on another subdomain, so its origin is checked instead of a CSRF token.
+Route::post('/game/ticket', GameTicketController::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
+    ->middleware([EnsureGameClientOrigin::class, 'auth', 'demo:blocked', 'throttle:game-ticket'])
+    ->name('game.ticket');
+
 Route::middleware(['auth', 'demo:account'])->group(function (): void {
-    Route::get('/account', AccountDashboardController::class)
+    Route::get('/account', AccountPageController::class)
         ->name('account.dashboard');
     Route::post('/polls/{poll}/votes', PollVoteController::class)
         ->middleware(['demo:blocked', 'throttle:poll-vote'])
@@ -339,6 +348,13 @@ Route::middleware(['auth', 'demo:account'])->group(function (): void {
             'throttle:account-credentials',
         ])
         ->name('account.credentials.update');
+    Route::put('/account/password', [AccountPasswordController::class, 'update'])
+        ->middleware([
+            'demo:blocked',
+            'module.enabled:'.ServerModule::AccountSecurity->value,
+            'throttle:account-credentials',
+        ])
+        ->name('account.password.update');
     Route::post('/account/deletion-requests', [AccountDeletionRequestController::class, 'store'])
         ->middleware([
             'demo:blocked',

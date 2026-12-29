@@ -14,9 +14,9 @@ final readonly class RealmAnalytics
      * @param  list<RealmDistributionEntry>  $maps
      */
     public function __construct(
-        public int $accounts,
-        public int $characters,
-        public int $guilds,
+        public ?int $accounts,
+        public ?int $characters,
+        public ?int $guilds,
         public int $onlinePlayers,
         public array $classes,
         public array $maps,
@@ -26,9 +26,9 @@ final readonly class RealmAnalytics
      * Converts the snapshot to the stable presentation shape used by Blade.
      *
      * @return array{
-     *     accounts: int,
-     *     characters: int,
-     *     guilds: int,
+     *     accounts: int|null,
+     *     characters: int|null,
+     *     guilds: int|null,
      *     online_players: int,
      *     classes: list<array{label: string, count: int, percentage: float, abbreviation: string|null}>,
      *     maps: list<array{label: string, count: int, percentage: float, abbreviation: string|null}>

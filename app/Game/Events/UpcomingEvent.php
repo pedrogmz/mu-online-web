@@ -12,6 +12,8 @@ final readonly class UpcomingEvent
     /**
      * Creates an immutable event schedule entry for the public interface.
      *
+     * An event without daily times has an unknown schedule: only its next occurrence is certain.
+     *
      * @param  list<DateTimeImmutable>  $occurrences
      * @param  list<string>  $dailyTimes
      * @param  list<int>  $daysOfMonth
@@ -22,7 +24,7 @@ final readonly class UpcomingEvent
         public string $name,
         public string $location,
         public string $accent,
-        public DateTimeImmutable $previousOccurrence,
+        public ?DateTimeImmutable $previousOccurrence,
         public array $occurrences,
         public array $dailyTimes,
         public array $daysOfWeek,
@@ -43,7 +45,7 @@ final readonly class UpcomingEvent
     /**
      * Converts the event to the stable client shape used by the live timers.
      *
-     * @return array{key: string, name: string, location: string, accent: string, previousOccurrence: string, occurrences: list<string>, dailyTimes: list<string>, daysOfWeek: list<int>, intervalMinutes: int|null, durationMinutes: int, cycleDays: int|null, daysOfMonth?: list<int>}
+     * @return array{key: string, name: string, location: string, accent: string, previousOccurrence: string|null, occurrences: list<string>, dailyTimes: list<string>, daysOfWeek: list<int>, intervalMinutes: int|null, durationMinutes: int, cycleDays: int|null, daysOfMonth?: list<int>}
      */
     public function toClientArray(): array
     {
@@ -58,7 +60,7 @@ final readonly class UpcomingEvent
             'name' => $this->name,
             'location' => $this->location,
             'accent' => $this->accent,
-            'previousOccurrence' => $this->previousOccurrence->format(DATE_ATOM),
+            'previousOccurrence' => $this->previousOccurrence?->format(DATE_ATOM),
             'occurrences' => $formattedOccurrences,
             'dailyTimes' => $this->dailyTimes,
             'daysOfWeek' => $this->daysOfWeek,
