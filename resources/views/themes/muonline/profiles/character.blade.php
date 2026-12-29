@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="relative overflow-hidden border-b border-white/8">
-        <div class="absolute inset-0 bg-[url('/images/backgrounds/default.jpg')] bg-cover bg-center opacity-25"></div>
+        <div class="page-art absolute inset-0 bg-[url('/images/backgrounds/kryon-battle.webp')] bg-cover bg-center opacity-25"></div>
         <div class="absolute inset-0 bg-gradient-to-b from-ink/35 via-ink/85 to-ink"></div>
         <div class="shell relative py-12 sm:py-16">
             <a href="{{ route('rankings') }}" class="text-sm text-steel transition hover:text-white">← {{ __('ui.profiles.back_to_rankings') }}</a>

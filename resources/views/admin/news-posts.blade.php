@@ -136,6 +136,10 @@
                             <span>{{ __('ui.admin.news_title_bg') }}</span>
                             <input type="text" name="title_bg" x-model="form.title_bg" maxlength="160">
                         </label>
+                        <label class="field-group">
+                            <span>{{ __('ui.admin.news_title_es') }}</span>
+                            <input type="text" name="title_es" x-model="form.title_es" maxlength="160">
+                        </label>
                     </div>
 
                     <label class="field-group">
@@ -161,6 +165,10 @@
                             <span>{{ __('ui.admin.news_excerpt_bg') }}</span>
                             <textarea name="excerpt_bg" x-model="form.excerpt_bg" maxlength="300" rows="3"></textarea>
                         </label>
+                        <label class="field-group">
+                            <span>{{ __('ui.admin.news_excerpt_es') }}</span>
+                            <textarea name="excerpt_es" x-model="form.excerpt_es" maxlength="300" rows="3"></textarea>
+                        </label>
                     </div>
 
                     <div class="grid gap-5 md:grid-cols-2">
@@ -171,6 +179,10 @@
                         <label class="field-group">
                             <span>{{ __('ui.admin.news_body_bg') }}</span>
                             <textarea name="body_bg" x-model="form.body_bg" maxlength="50000" rows="12"></textarea>
+                        </label>
+                        <label class="field-group">
+                            <span>{{ __('ui.admin.news_body_es') }}</span>
+                            <textarea name="body_es" x-model="form.body_es" maxlength="50000" rows="12"></textarea>
                         </label>
                     </div>
 

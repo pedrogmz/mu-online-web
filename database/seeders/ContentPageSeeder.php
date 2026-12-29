@@ -19,15 +19,39 @@ final class ContentPageSeeder extends Seeder
     {
         foreach ($this->pages() as $page) {
             // A page the administrator deleted keeps its slug and must stay deleted.
-            NewsPost::withTrashed()->firstOrCreate(
+            $post = NewsPost::withTrashed()->firstOrCreate(
                 ['slug' => $page['slug']],
                 $page,
             );
+
+            $this->addSpanishText($post, $page);
         }
     }
 
     /**
-     * Returns the initial English and Bulgarian legal content.
+     * Adds the Spanish text to a page seeded before it existed, unless its English text was edited.
+     *
+     * @param  array<string, mixed>  $page
+     */
+    private function addSpanishText(NewsPost $post, array $page): void
+    {
+        $isUntranslated = $post->title_es === null
+            && $post->excerpt_es === null
+            && $post->body_es === null;
+
+        if (! $isUntranslated || $post->body_en !== $page['body_en']) {
+            return;
+        }
+
+        $post->update([
+            'title_es' => $page['title_es'],
+            'excerpt_es' => $page['excerpt_es'],
+            'body_es' => $page['body_es'],
+        ]);
+    }
+
+    /**
+     * Returns the initial English, Bulgarian and Spanish legal content.
      *
      * @return list<array<string, mixed>>
      */
@@ -89,6 +113,31 @@ TEXT,
 Въпроси
 За въпроси относно използваните бисквитки се свържете с оператора на сървъра чрез официалните канали за поддръжка, публикувани в този уебсайт.
 TEXT,
+                'title_es' => 'Política de cookies',
+                'excerpt_es' => 'Cómo usa esta web las cookies necesarias y el almacenamiento del navegador para proteger las cuentas y recordar tus preferencias.',
+                'body_es' => <<<'TEXT'
+Última actualización: 3 de noviembre de 2026
+
+¿Qué son las cookies?
+Las cookies son pequeños registros de texto que guarda tu navegador. Permiten que una web mantenga una sesión segura entre páginas y proteja los formularios contra envíos no autorizados.
+
+Cookies que usa esta web
+Esta web solo usa las cookies necesarias para funcionar:
+
+• Cookie de sesión: conserva el idioma, el inicio de sesión y los mensajes temporales de los formularios mientras navegas. Caduca según la configuración del servidor o cuando la sesión se cierra.
+• Cookie de protección CSRF: ayuda a confirmar que los formularios de cuenta y administración se han enviado desde esta web.
+
+Tu respuesta al aviso de cookies se guarda en el navegador con el nombre «mu_cookie_notice_v1». El almacenamiento local no se envía con cada petición y solo sirve para no repetirte el mismo aviso.
+
+Seguimiento opcional
+La web no usa cookies de publicidad, de perfiles de comportamiento ni de análisis de terceros. Si en el futuro se añaden cookies opcionales, esta política y los controles de preferencias se actualizarán antes de activarlas.
+
+Cómo gestionar las cookies
+Puedes borrar las cookies y el almacenamiento local desde los ajustes del navegador. Si bloqueas las cookies necesarias, es posible que no funcionen el inicio de sesión, la elección de idioma ni los formularios protegidos.
+
+Preguntas
+Si tienes preguntas sobre las cookies de este servidor, contacta con su operador por los canales oficiales de soporte publicados en esta web.
+TEXT,
                 'status' => NewsPostStatus::Published,
                 'published_at' => $publishedAt,
             ],
@@ -141,6 +190,29 @@ TEXT,
 Вашите права и контакт
 Съобразно приложимото право можете да поискате достъп, коригиране, изтриване, ограничаване, преносимост или да възразите срещу определено обработване. Изпращайте исканията чрез официалните канали за поддръжка в този уебсайт. Посочете достатъчно информация за акаунта, но никога не изпращайте паролата си.
 TEXT,
+                'title_es' => 'Política de privacidad',
+                'excerpt_es' => 'Qué información de la cuenta, del juego y de seguridad se trata cuando usas el servidor y su web.',
+                'body_es' => <<<'TEXT'
+Última actualización: 3 de noviembre de 2026
+
+¿Quién es responsable de tus datos?
+El operador del servidor de MuOnline es responsable de los datos personales que se tratan en esta web y en los servicios de juego conectados. InterWeb Ltd. figura como creadora de la web; esa mención por sí sola no la identifica como operadora del servidor ni como responsable del tratamiento.
+
+Información que tratamos
+Según las funciones que uses, el servicio puede tratar tu usuario, correo electrónico, credenciales del juego, dirección IP y registros de seguridad; información de personajes, guilds, inventario, almacén, rankings y partidas; ajustes de la web, mensajes con soporte y registros de operaciones de la cuenta, como resets, actividad en el mercado, votos o transferencias de moneda virtual.
+
+Para qué se usa la información
+La información se usa para crear cuentas y comprobar su acceso, ofrecer las funciones del juego y de la web, conservar el progreso de los personajes, prevenir abusos y fraudes, investigar incidentes técnicos o de seguridad, hacer cumplir las Condiciones de uso y cumplir las obligaciones legales aplicables.
+
+Información pública del juego
+Los nombres de los personajes, sus clases, niveles, resets, guild, puestos en los rankings y otras estadísticas configuradas pueden mostrarse públicamente. Las credenciales, los correos electrónicos y los detalles privados del inventario no están destinados a mostrarse en público.
+
+Comunicación, conservación y seguridad
+Los proveedores de infraestructura, correo, seguridad y soporte técnico pueden tratar datos solo cuando sea necesario para prestar el servicio. El operador no vende datos personales. La información se conserva solo mientras sea necesaria para el servicio, la seguridad, la resolución de disputas y las obligaciones legales. Se aplican medidas razonables de protección, pero ningún servicio en línea puede garantizar una seguridad absoluta.
+
+Tus derechos y contacto
+Según la ley aplicable, puedes solicitar el acceso, la rectificación, la supresión, la limitación o la portabilidad de tus datos, u oponerte a determinados tratamientos. Envía tu solicitud por los canales oficiales de soporte publicados en esta web. Incluye la información necesaria para identificar la cuenta, pero nunca envíes tu contraseña.
+TEXT,
                 'status' => NewsPostStatus::Published,
                 'published_at' => $publishedAt,
             ],
@@ -192,6 +264,29 @@ TEXT,
 
 Промени и контакт
 Условията могат да бъдат актуализирани при промени в услугата, правилата или законовите изисквания. Текущата публикувана версия се прилага от посочената дата. Въпроси, сигнали и обжалвания се изпращат чрез официалните канали за поддръжка в този уебсайт.
+TEXT,
+                'title_es' => 'Condiciones de uso',
+                'excerpt_es' => 'Las normas que se aplican a las cuentas, el juego, la comunidad y los servicios de la web.',
+                'body_es' => <<<'TEXT'
+Última actualización: 3 de noviembre de 2026
+
+Aceptación y cuentas
+Al crear una cuenta, iniciar sesión o usar el servidor de MuOnline, la web o los servicios relacionados, aceptas estas condiciones y las normas del juego publicadas. Mantén en secreto tus credenciales y avisa cuanto antes si sospechas de un acceso no autorizado. Eres responsable de la actividad realizada con tu cuenta.
+
+Juego limpio y conducta
+No uses trampas, automatizaciones, exploits ni modificaciones no autorizadas, ni intentes interferir en el juego, la web, las bases de datos u otros jugadores. Están prohibidos el acoso, las amenazas, el fraude, el spam, el contenido ilegal y los intentos de eludir sanciones. Informa de las vulnerabilidades en privado en lugar de aprovecharlas o publicarlas.
+
+Personajes y objetos virtuales
+Los personajes, el Zen, los créditos, los objetos, los rankings y los demás bienes virtuales son funciones del servicio. No son moneda de curso legal ni dan la propiedad del software del servidor. Las transferencias, los anuncios del mercado, los resets y otras operaciones siguen las reglas configuradas en el juego y pueden revertirse para corregir abusos, duplicaciones o errores técnicos.
+
+Disponibilidad y moderación
+El operador puede realizar mantenimientos, reequilibrar, suspender o retirar funciones para proteger el servicio o la comunidad. No se garantiza una disponibilidad ininterrumpida. El personal autorizado puede advertir, silenciar, bloquear, suspender o cancelar cuentas y personajes que incumplan estas condiciones o pongan en peligro el servicio.
+
+Propiedad intelectual y responsabilidad
+Los nombres de MuOnline, los recursos del juego y las marcas relacionadas pertenecen a sus respectivos dueños. El código de la web, el diseño original y el contenido propio del servidor están protegidos por los derechos aplicables. En la medida máxima que permita la ley, el servicio se presta sin más garantías que los derechos obligatorios de los consumidores. Nada excluye la responsabilidad que legalmente no pueda excluirse.
+
+Cambios y contacto
+Estas condiciones pueden actualizarse cuando cambien el servicio, las normas o los requisitos legales. La versión publicada se aplica desde la fecha indicada. Envía tus preguntas, avisos y reclamaciones por los canales oficiales de soporte publicados en esta web.
 TEXT,
                 'status' => NewsPostStatus::Published,
                 'published_at' => $publishedAt,

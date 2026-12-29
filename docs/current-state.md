@@ -19,7 +19,9 @@ enhanced with Alpine.js and Tailwind CSS v4; it is intentionally not a separate
 SPA or Next.js application.
 
 English is the default and fallback locale. Every player-facing or
-administrator-facing string must also have a Bulgarian translation. Do not
+administrator-facing string must also have a Bulgarian translation. Spanish
+(`lang/es/ui.php`) covers what players see with an OpenMU server; every other
+text, including the administration, falls back to English. Do not
 show framework, database-table or internal transaction terminology to players.
 
 ## Current acceptance checkpoint — 17 November 2026

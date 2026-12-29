@@ -4,6 +4,7 @@ namespace App\Website;
 
 use App\Models\WebsiteSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Carries the resolved website branding and search metadata configuration.
@@ -42,7 +43,7 @@ final readonly class WebsiteSettings
     public static function defaults(?string $serverVersion = null): self
     {
         return new self(
-            brandTitle: 'MUONLINE',
+            brandTitle: self::fallback(config('website.brand_title'), 'MUONLINE'),
             brandSubtitle: $serverVersion ?? (string) config('game.profile.version'),
             logoPath: null,
             homeTitleEn: null,
@@ -56,6 +57,7 @@ final readonly class WebsiteSettings
             copyrightHolder: null,
             themeSlug: (string) config('themes.default', 'muonline'),
             revision: 0,
+            webClientUrl: self::nullable(config('website.web_client_url')),
         );
     }
 
@@ -84,10 +86,26 @@ final readonly class WebsiteSettings
             registrationEnabled: $setting->registration_enabled ?? true,
             requireEmailVerification: $setting->require_email_verification ?? false,
             hostingBannerEnabled: $setting->hosting_banner_enabled ?? true,
-            webClientUrl: self::nullable($setting->web_client_url),
+            webClientUrl: self::nullable($setting->web_client_url) ?? $defaults->webClientUrl,
             launchAt: $setting->launch_at,
             termsOfSalePageId: $setting->terms_of_sale_page_id,
         );
+    }
+
+    /**
+     * Returns the uploaded logo or the one of the deployment.
+     */
+    public function logoUrl(): ?string
+    {
+        return self::imageUrl($this->logoPath, config('website.logo_path'));
+    }
+
+    /**
+     * Returns the uploaded share image or the one of the deployment.
+     */
+    public function shareImageUrl(): ?string
+    {
+        return self::imageUrl($this->ogImagePath, config('website.share_image_path'));
     }
 
     /**
@@ -211,5 +229,17 @@ final readonly class WebsiteSettings
         $normalized = trim($value);
 
         return $normalized === '' ? null : $normalized;
+    }
+
+    /**
+     * Resolves an uploaded image, or a public one when nothing was uploaded.
+     */
+    private static function imageUrl(?string $uploadedPath, ?string $publicPath): ?string
+    {
+        if ($uploadedPath !== null) {
+            return Storage::disk('public')->url($uploadedPath);
+        }
+
+        return self::nullable($publicPath) === null ? null : asset($publicPath);
     }
 }

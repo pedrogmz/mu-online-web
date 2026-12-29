@@ -31,7 +31,7 @@ x-environment: &environment
     # Exactly 32 characters, the length of an AES-256 key.
     APP_KEY: ${SERVICE_PASSWORD_WEBAPPKEY}
     APP_URL: ${APP_URL:?Set APP_URL, for example https://mu.example.com}
-    APP_LOCALE: ${APP_LOCALE:-en}
+    APP_LOCALE: ${APP_LOCALE:-es}
     LOG_CHANNEL: stderr
     LOG_LEVEL: ${LOG_LEVEL:-warning}
     DB_CONNECTION: pgsql
@@ -53,6 +53,11 @@ x-environment: &environment
     GAME_EVENT_PROFILE: openmu_season_6
     GAME_SERVER_NAME: ${GAME_SERVER_NAME:?Set GAME_SERVER_NAME}
     GAME_SERVER_VERSION: ${GAME_SERVER_VERSION:-Season 6}
+    WEBSITE_BRAND_TITLE: ${GAME_SERVER_NAME:?Set GAME_SERVER_NAME}
+    WEBSITE_LOGO_PATH: images/brand/kryon-logo.png
+    WEBSITE_SHARE_IMAGE_PATH: images/brand/kryon-share.png
+    WEBSITE_ICON_PATH: images/brand/kryon-icon.png
+    GAME_WEB_CLIENT_URL: ${GAME_WEB_CLIENT_URL:-https://play.mu-kryon.online}
     GAME_EVENT_TIMEZONE: ${GAME_TIMEZONE:-Europe/Madrid}
     GAME_CONTENT_TIMEZONE: ${GAME_TIMEZONE:-Europe/Madrid}
     GAME_WRITES_ENABLED: "true"

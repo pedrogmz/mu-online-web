@@ -107,11 +107,22 @@
         z-index: 0;
         background-image:
             linear-gradient(to bottom, rgb(7 8 11 / 0.22), rgb(7 8 11 / 0.88) 44%, #07080b 80%),
-            url('/images/backgrounds/default.jpg');
-        background-position: top center;
-        background-size: max(100%, 80rem) auto;
+            url('/images/backgrounds/kryon-battle.webp');
+        background-position: 26% top;
+        background-size: max(100%, 110rem) auto;
         background-repeat: no-repeat;
         pointer-events: none;
+    }
+
+    @media (min-width: 64rem) {
+        .site-background {
+            background-position-x: center;
+        }
+    }
+
+    /* The page already shows this art behind the panel. */
+    .site-background ~ * .page-art {
+        display: none;
     }
 
     .site-vignette {

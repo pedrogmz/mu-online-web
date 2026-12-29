@@ -50,6 +50,7 @@ final class NewsPostController extends Controller
                 $query
                     ->whereLike('title_en', $searchPattern)
                     ->orWhereLike('title_bg', $searchPattern)
+                    ->orWhereLike('title_es', $searchPattern)
                     ->orWhereLike('slug', $searchPattern);
             });
         }
@@ -161,10 +162,13 @@ final class NewsPostController extends Controller
             'type' => $post->type->value,
             'title_en' => $post->title_en,
             'title_bg' => $post->title_bg ?? '',
+            'title_es' => $post->title_es ?? '',
             'excerpt_en' => $post->excerpt_en,
             'excerpt_bg' => $post->excerpt_bg ?? '',
+            'excerpt_es' => $post->excerpt_es ?? '',
             'body_en' => $post->body_en,
             'body_bg' => $post->body_bg ?? '',
+            'body_es' => $post->body_es ?? '',
             'status' => $post->status->value,
             'published_at' => $post->published_at !== null
                 ? $this->publicationTime->forAdministratorInput($post->published_at)

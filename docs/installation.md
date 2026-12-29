@@ -678,11 +678,15 @@ OPENMU_WEBSITE_API_KEY=
 5. Create the administrator in the terminal of the `app` container with
    `php artisan admin:create`.
 
-Optional variables are `GAME_SERVER_VERSION`, `GAME_TIMEZONE`, `WEB_TAG` (a
+Optional variables are `APP_LOCALE` (first language of a new visitor, `es` by default),
+`GAME_WEB_CLIENT_URL` (address behind "Start playing"), `GAME_SERVER_VERSION`, `GAME_TIMEZONE`, `WEB_TAG` (a
 `sha-<commit>` tag to roll back), `OPENMU_LOGIN_TICKET_API_KEY`,
 `GAME_CLIENT_ORIGIN` and the `MAIL_*` values. Keep `SERVICE_PASSWORD_WEBAPPKEY`
 and `SERVICE_PASSWORD_WEBDATABASE`: a new application key makes encrypted data
 unreadable, and the database keeps its first password.
+
+The compose file also sets the KryonMU logo, share image and tab icon from
+`public/images/brand`. A logo or share image uploaded in the administration replaces them.
 
 Migrations run at every start. The first start adds the legal pages, but no demo
 news or downloads. Behind Cloudflare, Nginx takes the visitor's address from

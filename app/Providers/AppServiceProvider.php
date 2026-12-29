@@ -61,7 +61,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -233,18 +232,8 @@ class AppServiceProvider extends ServiceProvider
 
                 $view->with('visitorAnalytics', VisitorAnalytics::fromConfiguration());
                 $view->with('termsOfSaleUrl', $this->app->make(TermsOfSalePage::class)->url());
-                $view->with(
-                    'websiteLogoUrl',
-                    $websiteSettings->logoPath === null
-                        ? null
-                        : Storage::disk('public')->url($websiteSettings->logoPath),
-                );
-                $view->with(
-                    'websiteOgImageUrl',
-                    $websiteSettings->ogImagePath === null
-                        ? null
-                        : Storage::disk('public')->url($websiteSettings->ogImagePath),
-                );
+                $view->with('websiteLogoUrl', $websiteSettings->logoUrl());
+                $view->with('websiteOgImageUrl', $websiteSettings->shareImageUrl());
             },
         );
 
@@ -252,12 +241,7 @@ class AppServiceProvider extends ServiceProvider
             $websiteSettings = $this->errorPageWebsiteSettings();
 
             $view->with('websiteSettings', $websiteSettings);
-            $view->with(
-                'websiteLogoUrl',
-                $websiteSettings->logoPath === null
-                    ? null
-                    : Storage::disk('public')->url($websiteSettings->logoPath),
-            );
+            $view->with('websiteLogoUrl', $websiteSettings->logoUrl());
         });
 
         Auth::provider('game_accounts', function (Application $application): UserProvider {
