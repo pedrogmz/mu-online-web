@@ -14,21 +14,25 @@
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-3">
-                        <span @class([
-                            'rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]',
-                            'border-emerald-300/25 text-emerald-200' => $character->online,
-                            'border-white/10 text-steel' => ! $character->online,
-                        ])>
-                            {{ $character->online ? __('ui.rankings.online') : __('ui.rankings.offline') }}
-                        </span>
+                        @if ($character->online !== null)
+                            <span @class([
+                                'rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em]',
+                                'border-emerald-300/25 text-emerald-200' => $character->online,
+                                'border-white/10 text-steel' => ! $character->online,
+                            ])>
+                                {{ $character->online ? __('ui.rankings.online') : __('ui.rankings.offline') }}
+                            </span>
+                        @endif
                         @if ($character->vip)
                             <span class="rounded-full border border-gold/25 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-gold">VIP</span>
                         @endif
                     </div>
                     <p class="kicker mt-6">{{ $character->className }}</p>
                     <h1 class="mt-3 font-display text-5xl text-white sm:text-7xl">{{ $character->name }}</h1>
-                    <p class="mt-4 text-lg text-silver">{{ __('ui.profiles.character_intro', ['map' => $character->map]) }}</p>
-                    @if ($character->guildName)
+                    <p class="mt-4 text-lg text-silver">{{ $character->map === null ? __('ui.profiles.character_intro_public') : __('ui.profiles.character_intro', ['map' => $character->map]) }}</p>
+                    @if ($character->guildName && ! $guildPagesAvailable)
+                        <p class="mt-6 text-silver">{{ __('ui.profiles.guild_label') }}: <strong class="text-white">{{ $character->guildName }}</strong></p>
+                    @elseif ($character->guildName)
                         <a href="{{ route('guilds.show', $character->guildName) }}" class="button button-ghost mt-6">
                             {{ __('ui.profiles.guild_label') }}: {{ $character->guildName }}
                         </a>
@@ -50,6 +54,7 @@
                 [__('ui.profiles.location'), $character->map],
                 [__('ui.profiles.pk_level'), $character->pkLevel],
             ] as [$label, $value])
+                @continue($value === null)
                 <article class="panel-card p-6">
                     <span class="text-xs uppercase tracking-[0.16em] text-steel">{{ $label }}</span>
                     <strong class="mt-3 block text-2xl text-white">{{ is_int($value) ? number_format($value) : $value }}</strong>

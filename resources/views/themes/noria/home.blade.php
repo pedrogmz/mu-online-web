@@ -197,7 +197,9 @@
                                 <strong class="noria-countdown" x-text="formattedCountdown(events[{{ $eventIndex }}])">--:--</strong>
                             </p>
                         </div>
-                        <div class="noria-meter mt-3" aria-hidden="true"><span :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"></span></div>
+                        @if ($event['previousOccurrence'] !== null)
+                            <div class="noria-meter mt-3" aria-hidden="true"><span :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"></span></div>
+                        @endif
                     </li>
                 @endforeach
             </ul>
@@ -212,7 +214,7 @@
     <section id="rankings" class="noria-rankings scroll-mt-28" aria-labelledby="rankings-heading">
         <div class="shell">
             <h2 id="rankings-heading" class="noria-title">{{ __('ui.home.realm_rankings') }}</h2>
-            <div class="noria-tables">
+            <div @class(['noria-tables', 'noria-tables-single' => ! $guildRankingAvailable])>
                 <div class="noria-panel noria-ranking">
                     <img
                         src="{{ asset('themes/noria/top-players.webp') }}"
@@ -230,7 +232,9 @@
                                 <th scope="col">{{ __('ui.home.characters') }}</th>
                                 <th scope="col">{{ __('ui.home.level') }}</th>
                                 <th scope="col">{{ __('ui.home.resets') }}</th>
-                                <th scope="col" class="noria-optional">{{ __('ui.home.grand') }}</th>
+                                @if ($versionProfile->capabilities()->grandResets)
+                                    <th scope="col" class="noria-optional">{{ __('ui.home.grand') }}</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -252,7 +256,9 @@
                                         @endif
                                     </td>
                                     <td>{{ $player['resets'] }}</td>
-                                    <td class="noria-optional">{{ $player['grand_resets'] }}</td>
+                                    @if ($versionProfile->capabilities()->grandResets)
+                                        <td class="noria-optional">{{ $player['grand_resets'] }}</td>
+                                    @endif
                                 </tr>
                             @empty
                                 <tr class="noria-table-empty">
@@ -264,47 +270,49 @@
                     <a href="{{ route('rankings') }}" class="button button-primary mx-auto mt-auto">{{ __('ui.home.explore_rankings') }}</a>
                 </div>
 
-                <div class="noria-panel noria-ranking">
-                    <img
-                        src="{{ asset('themes/noria/top-guilds.webp') }}"
-                        alt=""
-                        width="1440"
-                        height="640"
-                        class="noria-ranking-scene"
-                        loading="lazy"
-                    >
-                    <h3 class="noria-ranking-title">{{ __('ui.home.top_guilds') }}</h3>
-                    <table class="noria-table">
-                        <thead>
-                            <tr>
-                                <th scope="col"><span class="sr-only">{{ __('ui.home.rank') }}</span>#</th>
-                                <th scope="col">{{ __('ui.home.guilds') }}</th>
-                                <th scope="col">{{ __('ui.home.score') }}</th>
-                                <th scope="col">{{ __('ui.home.members') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse (array_slice($rankings['guilds'], 0, $tableLength) as $index => $guild)
+                @if ($guildRankingAvailable)
+                    <div class="noria-panel noria-ranking">
+                        <img
+                            src="{{ asset('themes/noria/top-guilds.webp') }}"
+                            alt=""
+                            width="1440"
+                            height="640"
+                            class="noria-ranking-scene"
+                            loading="lazy"
+                        >
+                        <h3 class="noria-ranking-title">{{ __('ui.home.top_guilds') }}</h3>
+                        <table class="noria-table">
+                            <thead>
                                 <tr>
-                                    <td>{{ $index + 1 }}</td>
-                                    <td>
-                                        <span class="flex items-center gap-3">
-                                            <x-guild-mark :pixels="$guild['mark_colors']" :label="$guild['name']" />
-                                            <a href="{{ route('guilds.show', $guild['name']) }}">{{ $guild['name'] }}</a>
-                                        </span>
-                                    </td>
-                                    <td>{{ number_format($guild['score']) }}</td>
-                                    <td>{{ $guild['members'] }}</td>
+                                    <th scope="col"><span class="sr-only">{{ __('ui.home.rank') }}</span>#</th>
+                                    <th scope="col">{{ __('ui.home.guilds') }}</th>
+                                    <th scope="col">{{ __('ui.home.score') }}</th>
+                                    <th scope="col">{{ __('ui.home.members') }}</th>
                                 </tr>
-                            @empty
-                                <tr class="noria-table-empty">
-                                    <td colspan="4">{{ __('ui.home.no_ranked_guilds') }}</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                    <a href="{{ route('rankings', ['board' => 'guilds']) }}" class="button button-primary mx-auto mt-auto">{{ __('ui.home.explore_rankings') }}</a>
-                </div>
+                            </thead>
+                            <tbody>
+                                @forelse (array_slice($rankings['guilds'], 0, $tableLength) as $index => $guild)
+                                    <tr>
+                                        <td>{{ $index + 1 }}</td>
+                                        <td>
+                                            <span class="flex items-center gap-3">
+                                                <x-guild-mark :pixels="$guild['mark_colors']" :label="$guild['name']" />
+                                                <a href="{{ route('guilds.show', $guild['name']) }}">{{ $guild['name'] }}</a>
+                                            </span>
+                                        </td>
+                                        <td>{{ number_format($guild['score']) }}</td>
+                                        <td>{{ $guild['members'] }}</td>
+                                    </tr>
+                                @empty
+                                    <tr class="noria-table-empty">
+                                        <td colspan="4">{{ __('ui.home.no_ranked_guilds') }}</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                        <a href="{{ route('rankings', ['board' => 'guilds']) }}" class="button button-primary mx-auto mt-auto">{{ __('ui.home.explore_rankings') }}</a>
+                    </div>
+                @endif
             </div>
         </div>
     </section>

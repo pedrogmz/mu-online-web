@@ -26,12 +26,7 @@ final readonly class PublicRankingBoards
     public function keys(): array
     {
         $capabilities = $this->versionProfile->capabilities();
-        $boards = [
-            RankingBoard::Overall->value,
-            RankingBoard::PlayerKillers->value,
-            RankingBoard::Guilds->value,
-            RankingBoard::Staff->value,
-        ];
+        $boards = array_column($capabilities->standardRankingBoards, 'value');
 
         if ($capabilities->castleSiege) {
             $boards[] = RankingBoard::CastleSiege->value;
@@ -50,6 +45,14 @@ final readonly class PublicRankingBoards
         }
 
         return $boards;
+    }
+
+    /**
+     * Reports whether the active game version offers one leaderboard.
+     */
+    public function offers(RankingBoard $board): bool
+    {
+        return in_array($board->value, $this->keys(), true);
     }
 
     /**

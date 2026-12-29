@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\AccountCredentials\AccountCredentialStatus;
 use App\AccountRegistration\AccountRegistrationStatus;
 use App\Auth\GameAccount;
 use App\Game\Contracts\GameServerStatus;
 use App\Game\Contracts\RealmReadRepository;
+use App\Game\OpenMu\OpenMuEvent;
 use App\Game\Versions\Contracts\GameVersionProfile;
+use App\Models\AccountCredentialOperation;
 use App\Models\AccountRegistrationOperation;
 use App\Models\Administrator;
 use App\Models\WebsiteSetting;
@@ -18,6 +21,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,6 +37,8 @@ final class OpenMuWebsiteTest extends TestCase
     private const string API_URL = 'http://openmu.test:8080/api/website';
 
     private const string API_KEY = 'test-website-key';
+
+    private const string BLOOD_CASTLE_ID = '95e68c14-ad87-4b3c-af46-45b8f1c3bc2a';
 
     private const string TICKET_KEY = 'test-ticket-key';
 
@@ -379,7 +385,7 @@ final class OpenMuWebsiteTest extends TestCase
                 ['id' => 0, 'name' => 'One', 'isOnline' => true, 'players' => 7, 'maximumPlayers' => 300],
                 ['id' => 1, 'name' => 'Two', 'isOnline' => false, 'players' => 0, 'maximumPlayers' => 500],
             ],
-        ])]);
+        ]), 'ranking*' => Http::response([]), 'events' => Http::response([])]);
 
         $server = $this->get('/')->assertOk()->viewData('server');
         $this->assertSame(7, $server['online']);
@@ -389,7 +395,8 @@ final class OpenMuWebsiteTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('maxlength="20"', false);
         $this->get('/register')->assertOk()->assertSee('maxlength="20"', false)->assertSee('—');
 
-        Http::assertSentCount(1);
+        // One request per kind of data: the pages share the answers.
+        Http::assertSentCount(3);
     }
 
     /**
@@ -401,10 +408,14 @@ final class OpenMuWebsiteTest extends TestCase
         $settings = $this->app->make(WebsiteSettingsManager::class);
         WebsiteSetting::query()->updateOrCreate(['id' => 1], ['theme_slug' => $theme]);
         $settings->forget();
-        $this->fakeApi(['status' => Http::failedConnection()]);
+        $this->fakeApi(['*' => Http::failedConnection()]);
 
         $this->get('/')->assertOk();
         $this->get('/login')->assertOk()->assertSee(__('ui.auth.server_offline'));
+        $this->get('/events')->assertOk()->assertSee(__('ui.events.empty'));
+        $this->get('/rankings')->assertStatus(503);
+        $this->getJson('/rankings/data')->assertStatus(503);
+        $this->get('/characters/Hero')->assertStatus(503);
         $this->actingAs($this->account())->get('/account')->assertOk()->assertSee('Owner');
     }
 
@@ -462,7 +473,8 @@ final class OpenMuWebsiteTest extends TestCase
         return [
             'market' => ['/market'],
             'shop' => ['/shop'],
-            'credentials' => ['/account/security'],
+            'guild' => ['/guilds/Kryon'],
+            'hall of fame' => ['/rankings/hall-of-fame'],
             'recovery' => ['/forgot-password'],
         ];
     }
@@ -477,6 +489,369 @@ final class OpenMuWebsiteTest extends TestCase
         $this->actingAs(Administrator::factory()->create(), 'admin')
             ->get('/admin')
             ->assertOk();
+    }
+
+    /**
+     * Ranks the OpenMU characters without inventing the values OpenMU does not publish.
+     */
+    #[DataProvider('themes')]
+    public function test_home_shows_the_best_characters_in_every_theme(string $theme): void
+    {
+        WebsiteSetting::query()->updateOrCreate(['id' => 1], ['theme_slug' => $theme]);
+        $this->app->make(WebsiteSettingsManager::class)->forget();
+        $this->fakeApi([
+            'status' => Http::response(['players' => 0, 'servers' => []]),
+            'ranking*' => Http::response([$this->ranked('Lancer', 'Shining Lancer'), $this->ranked('Knight', 'Dark Knight')]),
+            'events' => Http::response([$this->serverEvents([self::BLOOD_CASTLE_ID => '+30 minutes'])]),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder(['Lancer', 'Knight'])
+            ->assertSee('Blood Castle')
+            ->assertDontSee(__('ui.home.top_guilds'))
+            ->assertDontSee('>'.__('ui.home.grand').'<', false);
+    }
+
+    /**
+     * Searches and pages the hundred ranked characters that one cached request returned.
+     */
+    public function test_ranking_searches_and_pages_the_openmu_characters(): void
+    {
+        $this->fakeApi(['ranking*' => Http::response([
+            $this->ranked('Alpha', 'Grand Master', masterLevel: 50, resets: 9),
+            $this->ranked('Bravo', 'Dark Knight'),
+            $this->ranked('Alphonse', 'Renamed Class'),
+        ])]);
+
+        $this->getJson('/rankings/data?per_page=2&page=2')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('items.0.rank', 3)
+            ->assertJsonPath('items.0.class', 'Renamed Class');
+        $this->getJson('/rankings/data?search=alph&online=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('items.0.name', 'Alpha')
+            ->assertJsonPath('items.0.class_abbreviation', 'GM')
+            ->assertJsonPath('items.0.displayLevel', 450)
+            ->assertJsonPath('items.0.resets', 9)
+            ->assertJsonPath('items.0.grand_resets', null)
+            ->assertJsonPath('items.0.pk_level', null)
+            ->assertJsonPath('items.0.online', null);
+
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::API_URL.'/ranking?count=100');
+    }
+
+    /**
+     * Filters by class line with the class numbers of OpenMU, which differ from other servers.
+     */
+    #[DataProvider('classFilters')]
+    public function test_class_filter_uses_the_openmu_class_number(string $filter, int $classNumber): void
+    {
+        $this->fakeApi(['ranking*' => Http::response([])]);
+
+        $this->getJson('/rankings/data?class='.$filter)->assertOk()->assertJsonPath('class_filter', $filter);
+
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::API_URL.'/ranking?count=100&class='.$classNumber);
+    }
+
+    /**
+     * Returns class filters with their OpenMU numbers.
+     *
+     * @return array<string, array{string, int}>
+     */
+    public static function classFilters(): array
+    {
+        return [
+            'Dark Wizard' => ['dw', 0],
+            'Fairy Elf' => ['fe', 8],
+            'Rage Fighter' => ['rf', 24],
+            'Rune Wizard' => ['rw', 32],
+            'Illusion Knight' => ['ik', 36],
+        ];
+    }
+
+    /**
+     * Offers only the boards and one filter per class line that OpenMU can answer.
+     */
+    public function test_ranking_page_offers_only_the_available_boards(): void
+    {
+        $this->fakeApi(['ranking*' => Http::response([])]);
+
+        $response = $this->get('/rankings')
+            ->assertOk()
+            ->assertSee(__('ui.rankings.heading_players'))
+            ->assertDontSee(__('ui.rankings.online_only'));
+
+        $this->assertSame(['overall', 'events'], array_keys($response->viewData('rankingBoards')));
+        $this->assertSame(
+            ['dw', 'dk', 'fe', 'mg', 'dl', 'su', 'rf', 'gl', 'rw', 'ik'],
+            array_column($response->viewData('classFilters'), 'value'),
+        );
+        $this->assertSame(
+            ['bc', 'ds', 'cc', 'it'],
+            array_column($response->viewData('eventRankingEvents'), 'value'),
+        );
+        $this->getJson('/rankings/data?board=pk')->assertUnprocessable();
+        $this->getJson('/rankings/data?board=events&event=quiz')->assertUnprocessable();
+    }
+
+    /**
+     * Reads the leaderboard of the chosen event and level.
+     */
+    public function test_event_ranking_reads_the_mini_game_leaderboard(): void
+    {
+        $this->fakeApi(['minigames/ranking*' => Http::response(['level' => 7, 'entries' => [[
+            'rank' => 1, 'characterName' => 'Alpha', 'className' => 'Duel Master',
+            'totalScore' => 5000, 'bestScore' => 900, 'gameCount' => 12,
+        ]]])]);
+
+        $this->getJson('/rankings/data?board=events&event=cc&level=7')
+            ->assertOk()
+            ->assertJsonPath('level', 7)
+            ->assertJsonPath('items.0.name', 'Alpha')
+            ->assertJsonPath('items.0.class_abbreviation', 'DM')
+            ->assertJsonPath('items.0.points', 5000)
+            ->assertJsonPath('items.0.best_score', 900)
+            ->assertJsonPath('items.0.plays', 12)
+            ->assertJsonPath('items.0.wins', null);
+
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::API_URL.'/minigames/ranking?type=ChaosCastle&level=7');
+    }
+
+    /**
+     * Never shows the scores of all levels as those of the chosen one, which an older OpenMU returns.
+     */
+    public function test_event_ranking_refuses_an_answer_without_the_level(): void
+    {
+        $this->fakeApi(['minigames/ranking*' => Http::response(['entries' => []])]);
+
+        $this->getJson('/rankings/data?board=events&event=bc&level=2')->assertStatus(503);
+        $this->getJson('/rankings/data?board=events&event=bc')->assertOk();
+    }
+
+    /**
+     * Shows the public character with its guild name, and nothing OpenMU keeps private.
+     */
+    public function test_character_profile_shows_the_public_openmu_data(): void
+    {
+        $this->fakeApi([
+            'characters/Hero' => Http::response([...$this->ranked('Hero', 'Lord Emperor', resets: 3), 'guildName' => 'Kryon', 'equippedItems' => []]),
+            'characters/Nobody' => Http::response('', 404),
+        ]);
+
+        $this->get('/characters/Hero')
+            ->assertOk()
+            ->assertSee('Lord Emperor')
+            ->assertSee('Kryon')
+            ->assertDontSee('/guilds/Kryon')
+            ->assertDontSee(__('ui.rankings.offline'))
+            ->assertDontSee(__('ui.profiles.location'))
+            ->assertDontSee(__('ui.profiles.pk_level'));
+        $this->get('/characters/Nobody')->assertNotFound();
+    }
+
+    /**
+     * Lists each event once at its earliest start and leaves out one that already began.
+     */
+    public function test_events_show_the_next_start_of_every_server(): void
+    {
+        $this->travelTo('2026-12-29 12:00:00 UTC');
+        config()->set('game.event_timezone', 'Europe/Madrid');
+        $this->fakeApi(['events' => Http::response([
+            $this->serverEvents([self::BLOOD_CASTLE_ID => '+3 hours', 'a-new-event' => '+2 hours']),
+            $this->serverEvents([self::BLOOD_CASTLE_ID => '+1 hour', 'finished-event' => '-1 minute']),
+        ])]);
+
+        $response = $this->get('/events')
+            ->assertOk()
+            ->assertSee(__('ui.home.next_start', ['time' => '2026-12-29 14:00']))
+            ->assertDontSee(__('ui.home.every_day'))
+            ->assertDontSee('progressPercent', false);
+        $events = $response->viewData('events');
+
+        $this->assertSame(['blood-castle', 'openmu-a-new-event'], array_column($events, 'key'));
+        $this->assertSame(['Blood Castle', 'Event a-new-event'], array_column($events, 'name'));
+        $this->assertSame(['2026-12-29T14:00:00+01:00'], $events[0]['occurrences']);
+        $this->assertNull($events[0]['previousOccurrence']);
+    }
+
+    /**
+     * Names every known event in both languages.
+     */
+    public function test_every_known_event_has_a_name_in_both_languages(): void
+    {
+        foreach (OpenMuEvent::cases() as $event) {
+            foreach (['en', 'bg'] as $locale) {
+                $this->assertTrue(Lang::hasForLocale('ui.events.server_events.'.$event->key().'.name', $locale));
+                $this->assertTrue(Lang::hasForLocale('ui.events.server_events.'.$event->key().'.location', $locale));
+            }
+        }
+    }
+
+    /**
+     * Gives every class its attributes, including the class lines that only OpenMU has.
+     */
+    public function test_every_class_has_attributes(): void
+    {
+        $profile = $this->app->make(GameVersionProfile::class);
+        $classes = $profile->classes();
+
+        $this->assertCount(27, array_unique(array_column($classes, 'code')));
+        $this->assertCount(27, array_unique(array_column($classes, 'key')));
+
+        foreach ($classes as $class) {
+            $baseStats = $profile->baseStatsForClass($class->code)->toArray();
+
+            foreach ($profile->statsForClass($class->code) as $attribute) {
+                $this->assertArrayHasKey($attribute->key, $baseStats);
+            }
+        }
+    }
+
+    /**
+     * Shows the characters of the sign-in on the account page.
+     */
+    public function test_account_lists_the_characters_of_the_sign_in(): void
+    {
+        $this->fakeApi(['login' => Http::response(['loginName' => 'Owner', 'state' => 'Normal', 'characters' => [
+            [...$this->ranked('Hero', 'Rune Wizard', masterLevel: 10), 'money' => 123456789, 'mapName' => 'Lorencia'],
+        ]])]);
+
+        $this->login('owner', 'password');
+
+        $this->get('/account')
+            ->assertOk()
+            ->assertSee('Hero')
+            ->assertSee('Rune Wizard · Lorencia')
+            ->assertSee('410')
+            ->assertDontSee('123456789');
+    }
+
+    /**
+     * Changes the password through OpenMU and never records it.
+     */
+    public function test_password_is_changed_through_the_api(): void
+    {
+        $this->fakeApi(['accounts/Owner/password' => Http::response('', 204)]);
+        $this->actingAs($this->account());
+
+        $this->get('/account/security')->assertOk()->assertSee('maxlength="20"', false);
+        $this->changePassword('old-password', 'a-longer-password')
+            ->assertRedirect(route('account.security.index'))
+            ->assertSessionHas('accountStatus', __('ui.account.password_updated'));
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
+            && $request->data() === ['currentPassword' => 'old-password', 'newPassword' => 'a-longer-password']);
+        $operation = AccountCredentialOperation::query()->sole();
+        $this->assertSame(AccountCredentialStatus::Completed, $operation->status);
+        $this->assertStringNotContainsString('old-password', $operation->toJson());
+        $this->assertStringNotContainsString('a-longer-password', $operation->toJson());
+    }
+
+    /**
+     * Explains each refusal and records its reason.
+     *
+     * @param  array<string, string>  $headers
+     */
+    #[DataProvider('refusedPasswordChanges')]
+    public function test_refused_password_change_is_explained(
+        int $status,
+        ?string $apiStatus,
+        array $headers,
+        string $message,
+        string $failureCode,
+    ): void {
+        $this->fakeApi(['accounts/Owner/password' => Http::response($apiStatus === null ? '' : ['status' => $apiStatus], $status, $headers)]);
+
+        $this->actingAs($this->account());
+        $this->changePassword('old-password', 'new-password')
+            ->assertSessionHasErrors(['currentPassword' => __($message, ['minutes' => 15])]);
+
+        $this->assertSame($failureCode, AccountCredentialOperation::query()->sole()->failure_code);
+    }
+
+    /**
+     * Returns the answers that leave the password unchanged.
+     *
+     * @return array<string, array{int, string|null, array<string, string>, string, string}>
+     */
+    public static function refusedPasswordChanges(): array
+    {
+        return [
+            'wrong password' => [401, 'Failed', [], 'ui.account.credentials_current_password_incorrect', 'current_password_invalid'],
+            'in the game' => [409, 'AccountOnline', [], 'ui.account.password_account_online', 'account_online'],
+            'offline leveling' => [409, 'OfflineLeveling', [], 'ui.account.password_offline_leveling', 'offline_leveling'],
+            'locked' => [429, 'LockedOut', ['Retry-After' => '900'], 'ui.auth.locked', 'account_locked'],
+            'rejected key' => [401, null, [], 'ui.account.credentials_unavailable', 'service_unavailable'],
+            'no game server' => [503, 'GameServerUnavailable', [], 'ui.account.credentials_unavailable', 'service_unavailable'],
+        ];
+    }
+
+    /**
+     * Rejects an invalid password, disabled writes and guests before calling OpenMU.
+     */
+    public function test_password_change_is_validated_before_the_api(): void
+    {
+        $this->changePassword('old-password', 'new-password')->assertRedirect(route('login'));
+        $this->actingAs($this->account());
+        $this->changePassword('old-password', str_repeat('a', 21))->assertSessionHasErrors('password');
+        config()->set('game.writes_enabled', false);
+        $this->changePassword('old-password', 'new-password')->assertSessionHasErrors('currentPassword');
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Submits the password form.
+     */
+    private function changePassword(string $currentPassword, string $newPassword): TestResponse
+    {
+        return $this->put('/account/password', [
+            'currentPassword' => $currentPassword,
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ]);
+    }
+
+    /**
+     * Builds one character as the ranking returns it.
+     *
+     * @return array<string, mixed>
+     */
+    private function ranked(string $name, string $className, int $masterLevel = 0, int $resets = 0): array
+    {
+        return [
+            'name' => $name,
+            'className' => $className,
+            'level' => 400,
+            'masterLevel' => $masterLevel,
+            'resets' => $resets,
+            'guildName' => null,
+        ];
+    }
+
+    /**
+     * Builds the schedule of one game server from event ids and start offsets.
+     *
+     * @param  array<string, string>  $starts
+     * @return array<string, mixed>
+     */
+    private function serverEvents(array $starts): array
+    {
+        $events = [];
+
+        foreach ($starts as $eventId => $offset) {
+            $events[] = [
+                'id' => $eventId,
+                'name' => 'Event '.$eventId,
+                'nextStartUtc' => now('UTC')->modify($offset)->format('Y-m-d\TH:i:s\Z'),
+            ];
+        }
+
+        return ['serverId' => 0, 'serverName' => 'Server', 'events' => $events];
     }
 
     /**

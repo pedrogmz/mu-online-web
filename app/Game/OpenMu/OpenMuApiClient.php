@@ -22,7 +22,7 @@ final readonly class OpenMuApiClient
     /**
      * Sends one authenticated request without retrying, because a mutation must not run twice.
      *
-     * @param  array<string, string>  $payload
+     * @param  array<string, string|int>  $payload  The query of a GET request, or the JSON body of any other.
      *
      * @throws OpenMuApiUnavailable When the API is not configured or not reachable.
      */
@@ -43,9 +43,11 @@ final readonly class OpenMuApiClient
         $request = $this->request($baseUrl, $apiKey);
 
         try {
-            return $method === 'GET'
-                ? $request->get($path)
-                : $request->post($path, $payload);
+            return match ($method) {
+                'GET' => $request->get($path, $payload),
+                'PUT' => $request->put($path, $payload),
+                default => $request->post($path, $payload),
+            };
         } catch (ConnectionException $exception) {
             Log::warning('The OpenMU API is unreachable.', ['path' => $path]);
 

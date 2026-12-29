@@ -9,6 +9,8 @@ final readonly class PublicCharacterProfile
 {
     /**
      * Creates a public character record without exposing account or currency data.
+     *
+     * Null marks a value the game version does not publish.
      */
     public function __construct(
         public string $name,
@@ -16,11 +18,11 @@ final readonly class PublicCharacterProfile
         public string $image,
         public int $level,
         public int $resets,
-        public int $grandResets,
-        public string $map,
-        public int $pkLevel,
+        public ?int $grandResets,
+        public ?string $map,
+        public ?int $pkLevel,
         public ?string $guildName,
-        public bool $online,
+        public ?bool $online,
         public bool $vip,
         public string $imagePosition = 'center top',
         public ?int $masterLevel = null,

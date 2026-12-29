@@ -1061,6 +1061,10 @@
     .theme-noria .noria-tables {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .theme-noria .noria-tables-single {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* Each table opens with its own scene, bled to the inner edge of the frame. */

@@ -189,19 +189,24 @@ can be requested at
 
 ### OpenMU accounts
 
-`openmu_season_6` keeps the accounts in OpenMU. Login, registration and server
-status call the website API of the OpenMU admin panel; the application never
-opens the OpenMU database. Features without an OpenMU adapter, such as the
-market, the shop and character services, return `404`. Rankings stay empty.
+`openmu_season_6` keeps the accounts in OpenMU. Login, registration, password
+changes, rankings, character profiles, events and server status call the website
+API of the OpenMU admin panel; the application never opens the OpenMU database.
+Features without an OpenMU adapter, such as the market, the shop, guild pages and
+character services, return `404`.
 
 1. In the OpenMU admin panel create an API key with the website manager role and
-   select only the `Status`, `Register` and `Login` functions. Note its expiry:
-   an expired key stops every login.
+   select only these functions: `website_status`, `website_register`,
+   `website_login`, `website_ranking`, `website_minigame_ranking`,
+   `website_events`, `website_character` and `website_change_password`. Note its
+   expiry: an expired key stops every login.
 2. Configure the application:
 
 ```dotenv
 GAME_SERVER_PROFILE=openmu_season_6
 GAME_EVENT_PROFILE=openmu_season_6
+GAME_SERVER_NAME="My server"
+GAME_SERVER_VERSION="Season 6"
 GAME_WRITES_ENABLED=true
 OPENMU_API_URL=http://openmu-server:8080
 OPENMU_WEBSITE_API_KEY=
@@ -210,7 +215,22 @@ OPENMU_WEBSITE_API_KEY=
 `OPENMU_API_URL` must be reachable from the application containers. Keep it on a
 private network or use HTTPS, because it carries player passwords.
 `GAME_DATA_SOURCE`, the `GAME_DB_*` values and `GAME_ACCOUNT_PASSWORD_SCHEME` are
-not used. The event schedule starts empty; add events in the administrator panel.
+not used.
+
+What OpenMU publishes, and what the website therefore shows:
+
+- Rankings hold the hundred best characters, overall or per class line, and the
+  hundred best of Blood Castle, Devil Square, Chaos Castle and Illusion Temple.
+  There is no guild, player killer or staff ranking, and nobody is shown as online.
+- Events show only their next start. An event the administrator adds in the panel
+  with the same key, such as `blood-castle`, replaces it and can show all its times.
+- The account page lists the characters as they were at the last login, because
+  OpenMU returns them only for a verified password.
+- A password cannot be changed while the account is in the game. The change does
+  not end sessions already open on other devices.
+
+Answers are shared for one minute. While OpenMU does not answer, the home and
+event pages stay open without this data; rankings and profiles return `503`.
 
 #### Playing with the website session
 

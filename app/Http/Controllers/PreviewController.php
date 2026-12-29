@@ -11,6 +11,8 @@ use App\Game\Contracts\GameServerStatus;
 use App\Game\Contracts\RealmClock;
 use App\Game\Contracts\RealmReadRepository;
 use App\Game\Events\EventProfileReader;
+use App\Game\Rankings\PublicRankingBoards;
+use App\Game\Rankings\RankingBoard;
 use App\Game\Rankings\WeeklyContestBoard;
 use App\HallOfFame\HallOfFameBoard;
 use App\Models\NewsPost;
@@ -45,6 +47,7 @@ class PreviewController extends Controller
         private readonly InviteProgram $inviteProgram,
         private readonly WeeklyContestBoard $weeklyContestBoard,
         private readonly PollBoard $pollBoard,
+        private readonly PublicRankingBoards $publicRankingBoards,
     ) {}
 
     /**
@@ -98,6 +101,7 @@ class PreviewController extends Controller
             'additionalEventCount' => $additionalEventCount,
             'eventServerNow' => $eventData['eventServerNow'],
             'rankings' => $rankings,
+            'guildRankingAvailable' => $this->publicRankingBoards->offers(RankingBoard::Guilds),
             'latestNews' => $latestNews,
             'hallOfFame' => $this->hallOfFameSummary(),
             'inviteProgram' => $this->inviteProgram->homeSummary(),

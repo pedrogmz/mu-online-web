@@ -8,8 +8,8 @@
         <div class="absolute inset-0 bg-gradient-to-b from-ink/35 via-ink/80 to-ink"></div>
         <div class="shell relative py-14 sm:py-20">
             <p class="eyebrow">{{ __('ui.rankings.eyebrow') }}</p>
-            <h1 class="mt-4 max-w-4xl font-display text-5xl text-white sm:text-6xl">{{ __('ui.rankings.heading') }}</h1>
-            <p class="mt-4 max-w-2xl text-lg text-silver">{{ __('ui.rankings.intro') }}</p>
+            <h1 class="mt-4 max-w-4xl font-display text-5xl text-white sm:text-6xl">{{ $guildRankingAvailable ? __('ui.rankings.heading') : __('ui.rankings.heading_players') }}</h1>
+            <p class="mt-4 max-w-2xl text-lg text-silver">{{ $guildRankingAvailable ? __('ui.rankings.intro') : __('ui.rankings.intro_players') }}</p>
         </div>
     </section>
 
@@ -47,21 +47,23 @@
                             x-model="search"
                             x-on:input="scheduleSearch()"
                             maxlength="50"
-                            placeholder="{{ __('ui.rankings.search_placeholder') }}"
+                            placeholder="{{ $guildRankingAvailable ? __('ui.rankings.search_placeholder') : __('ui.rankings.search_placeholder_players') }}"
                         >
                     </label>
-                    <label
-                        class="flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-silver"
-                        x-show="['overall', 'pk', 'staff', 'events'].includes(board)"
-                    >
-                        <input
-                            type="checkbox"
-                            class="size-4 accent-amber-400"
-                            x-model="onlineOnly"
-                            x-on:change="toggleOnline()"
+                    @if ($characterPresence)
+                        <label
+                            class="flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-silver"
+                            x-show="['overall', 'pk', 'staff', 'events'].includes(board)"
                         >
-                        {{ __('ui.rankings.online_only') }}
-                    </label>
+                            <input
+                                type="checkbox"
+                                class="size-4 accent-amber-400"
+                                x-model="onlineOnly"
+                                x-on:change="toggleOnline()"
+                            >
+                            {{ __('ui.rankings.online_only') }}
+                        </label>
+                    @endif
                 </div>
             </div>
 
@@ -190,14 +192,14 @@
                                     <p class="eyebrow" x-text="entry.class"></p>
                                     <div class="mt-2 flex items-center justify-between gap-3">
                                         <h3 class="font-display text-3xl text-white"><a x-bind:href="entry.profile_url" class="transition hover:text-gold" x-text="entry.name"></a></h3>
-                                        <span class="size-2.5 rounded-full" x-bind:class="entry.online ? 'bg-emerald-300 shadow-[0_0_14px_rgba(110,231,183,.8)]' : 'bg-steel/50'"></span>
+                                        <span class="size-2.5 rounded-full" x-show="(entry.online ?? null) !== null" x-bind:class="entry.online ? 'bg-emerald-300 shadow-[0_0_14px_rgba(110,231,183,.8)]' : 'bg-steel/50'"></span>
                                     </div>
-                                    <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+                                    <div class="mt-5 grid gap-2 text-center" x-bind:class="board === 'overall' && entry.grand_resets === null ? 'grid-cols-2' : 'grid-cols-3'">
                                         <template x-if="board === 'overall'">
                                             <div class="contents">
                                                 <x-ranking-level />
                                                 <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.resets') }}</span></div>
-                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></div>
+                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3" x-show="entry.grand_resets !== null"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></div>
                                             </div>
                                         </template>
                                         <template x-if="board === 'pk'">
@@ -211,13 +213,13 @@
                                             <div class="contents">
                                                 <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.level"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.hall_of_fame.level') }}</span></div>
                                                 <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.resets') }}</span></div>
-                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></div>
+                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3" x-show="entry.grand_resets !== null"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></div>
                                             </div>
                                         </template>
                                         <template x-if="board === 'events'">
                                             <div class="contents">
                                                 <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.points.toLocaleString()"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.points') }}</span></div>
-                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.wins.toLocaleString()"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.wins') }}</span></div>
+                                                <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="(entry.wins ?? entry.best_score).toLocaleString()"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ $eventWins ? __('ui.rankings.wins') : __('ui.rankings.best_score') }}</span></div>
                                                 <div class="rounded-xl border border-white/8 bg-white/[0.025] p-3"><strong class="block text-white" x-text="entry.plays.toLocaleString()"></strong><span class="mt-1 block text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.plays') }}</span></div>
                                             </div>
                                         </template>
@@ -299,7 +301,7 @@
                                 <div class="contents">
                                     <x-ranking-level compact />
                                     <p class="text-right"><strong class="block text-white" x-text="entry.resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.resets') }}</span></p>
-                                    <p class="text-right"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></p>
+                                    <p class="text-right" x-show="entry.grand_resets !== null"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></p>
                                 </div>
                             </template>
                             <template x-if="board === 'pk'">
@@ -312,13 +314,13 @@
                                 <div class="contents">
                                     <p class="text-right"><strong class="block text-white" x-text="entry.level"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.hall_of_fame.level') }}</span></p>
                                     <p class="text-right"><strong class="block text-white" x-text="entry.resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.resets') }}</span></p>
-                                    <p class="text-right"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></p>
+                                    <p class="text-right" x-show="entry.grand_resets !== null"><strong class="block text-white" x-text="entry.grand_resets"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.home.grand') }}</span></p>
                                 </div>
                             </template>
                             <template x-if="board === 'events'">
                                 <div class="contents">
                                     <p class="text-right"><strong class="block text-white" x-text="entry.points.toLocaleString()"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.points') }}</span></p>
-                                    <p class="text-right"><strong class="block text-white" x-text="entry.wins.toLocaleString()"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.wins') }}</span></p>
+                                    <p class="text-right"><strong class="block text-white" x-text="(entry.wins ?? entry.best_score).toLocaleString()"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ $eventWins ? __('ui.rankings.wins') : __('ui.rankings.best_score') }}</span></p>
                                     <p class="text-right"><strong class="block text-white" x-text="entry.plays.toLocaleString()"></strong><span class="text-[0.6rem] uppercase tracking-widest text-steel">{{ __('ui.rankings.plays') }}</span></p>
                                 </div>
                             </template>

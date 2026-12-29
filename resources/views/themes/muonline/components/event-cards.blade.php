@@ -12,7 +12,9 @@
             </div>
             @if ($showSchedule)
                 <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-steel">
-                    @if ($event['cycleDays'] !== null)
+                    @if ($event['dailyTimes'] === [])
+                        <span>{{ __('ui.home.next_start', ['time' => (new DateTimeImmutable($event['occurrences'][0]))->format('Y-m-d H:i')]) }}</span>
+                    @elseif ($event['cycleDays'] !== null)
                         <span>{{ __('ui.home.every_days', ['count' => $event['cycleDays']]) }}</span>
                     @elseif ($event['intervalMinutes'] !== null)
                         <span>{{ __('ui.home.every_minutes', ['count' => $event['intervalMinutes']]) }}</span>
@@ -51,12 +53,14 @@
                 </div>
                 <span class="text-xs uppercase tracking-[0.18em] text-steel">{{ __('ui.home.live_timer') }}</span>
             </div>
-            <div class="mt-5 h-1 overflow-hidden rounded-full bg-white/8">
-                <div
-                    class="event-progress"
-                    :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"
-                ></div>
-            </div>
+            @if ($event['previousOccurrence'] !== null)
+                <div class="mt-5 h-1 overflow-hidden rounded-full bg-white/8">
+                    <div
+                        class="event-progress"
+                        :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"
+                    ></div>
+                </div>
+            @endif
             @isset($guideLinks[$event['key']])
                 <a href="{{ $guideLinks[$event['key']] }}" class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-gold hover:text-amber-200">
                     {{ __('ui.events.guide_link') }} <span class="sr-only">{{ $event['name'] }}</span> <span aria-hidden="true">→</span>

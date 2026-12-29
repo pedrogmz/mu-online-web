@@ -57,6 +57,9 @@ final class RankingsController extends Controller
             'rankingDataUrl' => route('rankings.data'),
             'rankingBoards' => $this->publicRankingBoards->labels(),
             'classFilters' => $this->classFilters(),
+            'guildRankingAvailable' => $this->publicRankingBoards->offers(RankingBoard::Guilds),
+            'eventWins' => $this->versionProfile->capabilities()->eventWins,
+            'characterPresence' => $this->versionProfile->capabilities()->characterPresence,
         ]);
     }
 
@@ -361,12 +364,17 @@ final class RankingsController extends Controller
     {
         $options = [];
 
-        foreach (EventRankingEvent::cases() as $event) {
+        $winsRecorded = $this->versionProfile->capabilities()->eventWins;
+
+        foreach ($this->versionProfile->capabilities()->eventRankingLevels() as $eventCode => $levels) {
+            $event = EventRankingEvent::from($eventCode);
             $options[] = [
                 'value' => $event->key(),
                 'label' => __('ui.rankings.events_names.'.$event->key()),
-                'rules' => __('ui.rankings.events_rules.'.$event->key()),
-                'levels' => $event->levels(),
+                'rules' => $winsRecorded
+                    ? __('ui.rankings.events_rules.'.$event->key())
+                    : __('ui.rankings.events_score_rules'),
+                'levels' => $levels,
             ];
         }
 
@@ -408,7 +416,7 @@ final class RankingsController extends Controller
     }
 
     /**
-     * Returns every version-supported class filter for the explorer.
+     * Returns every version-supported class filter, or only the first class of each line when they rank together.
      *
      * @return list<array{value: string, label: string, name: string}>
      */
@@ -416,7 +424,13 @@ final class RankingsController extends Controller
     {
         $filters = [];
 
+        $rankingsByClassLine = $this->versionProfile->capabilities()->rankingsByClassLine;
+
         foreach ($this->versionProfile->classes() as $classDefinition) {
+            if ($rankingsByClassLine && $classDefinition->evolutionTier > 1) {
+                continue;
+            }
+
             $filters[] = $classDefinition->toFilterArray();
         }
 

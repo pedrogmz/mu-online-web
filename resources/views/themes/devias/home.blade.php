@@ -160,22 +160,24 @@
         <section id="rankings" class="scroll-mt-28" x-data="rankingBoard('players')">
             <div class="section-heading">
                 <h2>{{ __('ui.home.realm_rankings') }}</h2>
-                <div class="segmented-control w-fit" role="tablist" aria-label="{{ __('ui.home.ranking_category') }}">
-                    <button
-                        type="button"
-                        role="tab"
-                        :aria-selected="activeTab === 'players'"
-                        :class="activeTab === 'players' && 'segmented-control-active'"
-                        @click="selectTab('players')"
-                    >{{ __('ui.home.top_players') }}</button>
-                    <button
-                        type="button"
-                        role="tab"
-                        :aria-selected="activeTab === 'guilds'"
-                        :class="activeTab === 'guilds' && 'segmented-control-active'"
-                        @click="selectTab('guilds')"
-                    >{{ __('ui.home.top_guilds') }}</button>
-                </div>
+                @if ($guildRankingAvailable)
+                    <div class="segmented-control w-fit" role="tablist" aria-label="{{ __('ui.home.ranking_category') }}">
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="activeTab === 'players'"
+                            :class="activeTab === 'players' && 'segmented-control-active'"
+                            @click="selectTab('players')"
+                        >{{ __('ui.home.top_players') }}</button>
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="activeTab === 'guilds'"
+                            :class="activeTab === 'guilds' && 'segmented-control-active'"
+                            @click="selectTab('guilds')"
+                        >{{ __('ui.home.top_guilds') }}</button>
+                    </div>
+                @endif
             </div>
 
             <ol class="devias-ladder" x-show="activeTab === 'players'">
@@ -210,7 +212,9 @@
                                     <div><strong>{{ $player['level'] }}</strong><span>{{ __('ui.home.level') }}</span></div>
                                 @endif
                                 <div><strong>{{ $player['resets'] }}</strong><span>{{ __('ui.home.resets') }}</span></div>
-                                <div class="devias-metric-optional"><strong>{{ $player['grand_resets'] }}</strong><span>{{ __('ui.home.grand') }}</span></div>
+                                @if ($player['grand_resets'] !== null)
+                                    <div class="devias-metric-optional"><strong>{{ $player['grand_resets'] }}</strong><span>{{ __('ui.home.grand') }}</span></div>
+                                @endif
                             </div>
                         </div>
                     </li>
@@ -268,11 +272,13 @@
                             <span class="block text-xs font-normal text-steel">{{ __('ui.home.opens_in') }}</span>
                             <span x-text="formattedCountdown(events[{{ $eventIndex }}])">--:--</span>
                         </p>
-                        <span
-                            class="devias-timetable-progress"
-                            :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"
-                            aria-hidden="true"
-                        ></span>
+                        @if ($event['previousOccurrence'] !== null)
+                            <span
+                                class="devias-timetable-progress"
+                                :style="`width: ${progressPercent(events[{{ $eventIndex }}])}%`"
+                                aria-hidden="true"
+                            ></span>
+                        @endif
                     </li>
                 @endforeach
             </ul>

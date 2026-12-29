@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Auth\Exceptions\AccountLoginUnavailable;
+use App\Auth\GameAccount;
+use App\Game\OpenMu\OpenMuSignInCharacters;
+use App\Game\Versions\Contracts\GameVersionProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Referrals\Actions\RecordAccountAddress;
@@ -33,6 +36,8 @@ final class AuthenticatedSessionController extends Controller
     public function store(
         LoginRequest $request,
         RecordAccountAddress $recordAccountAddress,
+        GameVersionProfile $versionProfile,
+        OpenMuSignInCharacters $signInCharacters,
     ): RedirectResponse {
         $credentials = $request->safe()->only([
             'username',
@@ -54,6 +59,11 @@ final class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+        $account = Auth::user();
+
+        if ($account instanceof GameAccount && $versionProfile->capabilities()->accountsThroughApi) {
+            $signInCharacters->store($account->signInCharacters);
+        }
 
         rescue(fn () => $recordAccountAddress->handle(
             accountId: (string) Auth::id(),

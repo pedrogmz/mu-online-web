@@ -2,6 +2,8 @@
 
 namespace App\Game\Versions;
 
+use App\Game\Rankings\EventRankingEvent;
+use App\Game\Rankings\RankingBoard;
 use App\Modules\ServerModule;
 use App\Reset\InventoryPolicy;
 use Illuminate\Support\Str;
@@ -22,6 +24,12 @@ final readonly class GameVersionCapabilities
      * @param  list<string>|null  $availableRoutes  Reviewed route names for a staged adapter; null permits the complete website.
      * @param  bool  $accountsThroughApi  The game server API owns login and registration, so no game database is used for accounts.
      * @param  int  $accountPasswordMaximumLength  The longest password the game client can send.
+     * @param  bool  $eventsThroughApi  The game server API publishes when its events start.
+     * @param  bool  $characterPresence  The game data tells which characters are online.
+     * @param  bool  $eventWins  The event ranking counts wins; otherwise it keeps the best score.
+     * @param  bool  $rankingsByClassLine  A class filter ranks all evolutions of the class together.
+     * @param  list<RankingBoard>  $standardRankingBoards  The boards every game database can fill.
+     * @param  array<string, list<int>>|null  $eventRankingLevels  Selectable levels by event code; null retains the Interweb events.
      */
     public function __construct(
         public bool $grandResets,
@@ -47,7 +55,40 @@ final readonly class GameVersionCapabilities
         public bool $weeklyContest = false,
         public bool $accountsThroughApi = false,
         public int $accountPasswordMaximumLength = 10,
+        public bool $eventsThroughApi = false,
+        public bool $characterPresence = true,
+        public bool $eventWins = true,
+        public bool $rankingsByClassLine = false,
+        public array $standardRankingBoards = [
+            RankingBoard::Overall,
+            RankingBoard::PlayerKillers,
+            RankingBoard::Guilds,
+            RankingBoard::Staff,
+        ],
+        public ?array $eventRankingLevels = null,
     ) {}
+
+    /**
+     * Returns the events with a leaderboard and their selectable levels, by event code.
+     *
+     * @return array<string, list<int>>
+     */
+    public function eventRankingLevels(): array
+    {
+        if ($this->eventRankingLevels !== null) {
+            return $this->eventRankingLevels;
+        }
+
+        $levels = [];
+
+        foreach (EventRankingEvent::cases() as $event) {
+            if (! in_array($event, [EventRankingEvent::ChaosCastle, EventRankingEvent::IllusionTemple], true)) {
+                $levels[$event->value] = $event->levels();
+            }
+        }
+
+        return $levels;
+    }
 
     /**
      * Reports whether a named endpoint belongs to the reviewed adapter surface.

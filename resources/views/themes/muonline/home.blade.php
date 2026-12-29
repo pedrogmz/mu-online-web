@@ -190,22 +190,24 @@
                 <p class="kicker">{{ __('ui.home.rankings_kicker') }}</p>
                 <h2>{{ __('ui.home.realm_rankings') }}</h2>
             </div>
-            <div class="segmented-control" role="tablist" aria-label="{{ __('ui.home.ranking_category') }}">
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="activeTab === 'players'"
-                    :class="activeTab === 'players' && 'segmented-control-active'"
-                    @click="selectTab('players')"
-                >{{ __('ui.home.top_players') }}</button>
-                <button
-                    type="button"
-                    role="tab"
-                    :aria-selected="activeTab === 'guilds'"
-                    :class="activeTab === 'guilds' && 'segmented-control-active'"
-                    @click="selectTab('guilds')"
-                >{{ __('ui.home.top_guilds') }}</button>
-            </div>
+            @if ($guildRankingAvailable)
+                <div class="segmented-control" role="tablist" aria-label="{{ __('ui.home.ranking_category') }}">
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="activeTab === 'players'"
+                        :class="activeTab === 'players' && 'segmented-control-active'"
+                        @click="selectTab('players')"
+                    >{{ __('ui.home.top_players') }}</button>
+                    <button
+                        type="button"
+                        role="tab"
+                        :aria-selected="activeTab === 'guilds'"
+                        :class="activeTab === 'guilds' && 'segmented-control-active'"
+                        @click="selectTab('guilds')"
+                    >{{ __('ui.home.top_guilds') }}</button>
+                </div>
+            @endif
         </div>
 
         <div class="mt-8">
@@ -235,7 +237,7 @@
                         <div class="ranking-showcase-body">
                             <p class="kicker">{{ $player['class'] }}</p>
                             <h3 class="mt-2 truncate font-display text-3xl text-white"><a href="{{ route('characters.show', $player['name']) }}" class="transition hover:text-gold">{{ $player['name'] }}</a></h3>
-                            <div class="ranking-showcase-metrics">
+                            <div @class(['ranking-showcase-metrics', 'ranking-showcase-metrics-two' => $player['grand_resets'] === null])>
                                 @if (isset($player['masterLevel']))
                                     <div x-data="{ entry: @js($player) }">
                                         <x-ranking-level />
@@ -250,10 +252,12 @@
                                     <strong>{{ $player['resets'] }}</strong>
                                     <span>{{ __('ui.home.resets') }}</span>
                                 </div>
-                                <div class="ranking-showcase-metric">
-                                    <strong>{{ $player['grand_resets'] }}</strong>
-                                    <span>{{ __('ui.home.grand') }}</span>
-                                </div>
+                                @if ($player['grand_resets'] !== null)
+                                    <div class="ranking-showcase-metric">
+                                        <strong>{{ $player['grand_resets'] }}</strong>
+                                        <span>{{ __('ui.home.grand') }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </article>

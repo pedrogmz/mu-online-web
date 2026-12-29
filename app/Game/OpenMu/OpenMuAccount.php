@@ -9,10 +9,13 @@ final readonly class OpenMuAccount
 {
     /**
      * Creates one immutable verified account.
+     *
+     * @param  list<OpenMuCharacter>  $characters
      */
     public function __construct(
         public string $loginName,
         public string $state,
+        public array $characters = [],
     ) {}
 
     /**

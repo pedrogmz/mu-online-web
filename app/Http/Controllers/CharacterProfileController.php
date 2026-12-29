@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Game\Contracts\GensMembershipRepository;
 use App\Game\Contracts\MasterProgressionRepository;
 use App\Game\Contracts\RealmReadRepository;
+use App\Game\Versions\Contracts\GameVersionProfile;
 use Illuminate\View\View;
 
 /**
@@ -20,6 +21,7 @@ class CharacterProfileController extends Controller
         RealmReadRepository $realmReadRepository,
         MasterProgressionRepository $masterProgressionRepository,
         GensMembershipRepository $gensMembershipRepository,
+        GameVersionProfile $versionProfile,
     ): View {
         $character = $realmReadRepository->publicCharacter($characterName);
 
@@ -27,6 +29,7 @@ class CharacterProfileController extends Controller
 
         return view('profiles.character', [
             'character' => $character,
+            'guildPagesAvailable' => $versionProfile->capabilities()->allowsRoute('guilds.show'),
             'masterProgression' => $masterProgressionRepository->forCharacter($characterName),
             'gensMembership' => $gensMembershipRepository->forCharacter($characterName),
         ]);

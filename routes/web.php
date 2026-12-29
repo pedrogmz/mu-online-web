@@ -3,6 +3,7 @@
 use App\Admin\Authorization\AdministratorPermission;
 use App\Http\Controllers\Account\AccountCredentialController;
 use App\Http\Controllers\Account\AccountDeletionRequestController;
+use App\Http\Controllers\Account\AccountPasswordController;
 use App\Http\Controllers\Account\AccountSecurityController;
 use App\Http\Controllers\Account\AuctionBidController;
 use App\Http\Controllers\Account\CharacterClassChangeController;
@@ -347,6 +348,13 @@ Route::middleware(['auth', 'demo:account'])->group(function (): void {
             'throttle:account-credentials',
         ])
         ->name('account.credentials.update');
+    Route::put('/account/password', [AccountPasswordController::class, 'update'])
+        ->middleware([
+            'demo:blocked',
+            'module.enabled:'.ServerModule::AccountSecurity->value,
+            'throttle:account-credentials',
+        ])
+        ->name('account.password.update');
     Route::post('/account/deletion-requests', [AccountDeletionRequestController::class, 'store'])
         ->middleware([
             'demo:blocked',

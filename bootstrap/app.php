@@ -1,5 +1,6 @@
 <?php
 
+use App\Game\OpenMu\OpenMuApiUnavailable;
 use App\Http\Middleware\ApplyTheme;
 use App\Http\Middleware\EnforceDemoMode;
 use App\Http\Middleware\EnsureActiveAdministrator;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -58,6 +60,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'password_confirmation',
             'token',
         ]);
+        // The client already logged the cause, so visitors get the maintenance page instead of an error report.
+        $exceptions->map(
+            OpenMuApiUnavailable::class,
+            fn (OpenMuApiUnavailable $exception): ServiceUnavailableHttpException => new ServiceUnavailableHttpException(previous: $exception),
+        );
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*', 'game/ticket') || $request->expectsJson(),
         );

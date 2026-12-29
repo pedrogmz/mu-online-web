@@ -4,6 +4,7 @@ namespace App\Auth;
 
 use App\Auth\Exceptions\AccountLoginUnavailable;
 use App\Game\OpenMu\OpenMuApiUnavailable;
+use App\Game\OpenMu\OpenMuCharacter;
 use App\Game\OpenMu\OpenMuWebsiteApi;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
@@ -69,7 +70,7 @@ final readonly class OpenMuAccountUserProvider implements UserProvider
 
         return $account === null
             ? null
-            : $this->account($account->loginName, $account->isBanned());
+            : $this->account($account->loginName, $account->isBanned(), $account->characters);
     }
 
     /**
@@ -95,8 +96,10 @@ final readonly class OpenMuAccountUserProvider implements UserProvider
 
     /**
      * Builds the session identity, which never carries a password or an email address.
+     *
+     * @param  list<OpenMuCharacter>  $characters
      */
-    private function account(string $loginName, bool $blocked): GameAccount
+    private function account(string $loginName, bool $blocked, array $characters = []): GameAccount
     {
         return new GameAccount(
             guid: null,
@@ -106,6 +109,7 @@ final readonly class OpenMuAccountUserProvider implements UserProvider
             blocked: $blocked,
             vip: false,
             password: '',
+            signInCharacters: $characters,
         );
     }
 }
