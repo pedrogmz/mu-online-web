@@ -34,6 +34,12 @@ final class OpenMuWebsiteTest extends TestCase
 
     private const string API_KEY = 'test-website-key';
 
+    private const string TICKET_KEY = 'test-ticket-key';
+
+    private const string CLIENT_ORIGIN = 'https://play.example.test';
+
+    private const string TICKET_URL = 'http://openmu.test:8080/api/accounts/Owner/login-tickets';
+
     /**
      * Selects the OpenMU bundle and forbids every request that no test faked.
      */
@@ -46,9 +52,12 @@ final class OpenMuWebsiteTest extends TestCase
         config()->set('game.data_source', 'api');
         config()->set('game.writes_enabled', true);
         config()->set('services.recaptcha.enabled', false);
+        config()->set('cors.allowed_origins', [self::CLIENT_ORIGIN]);
         config()->set('services.openmu', [
             'url' => 'http://openmu.test:8080/',
             'website_key' => self::API_KEY,
+            'login_ticket_key' => self::TICKET_KEY,
+            'client_origin' => self::CLIENT_ORIGIN,
             'timeout_seconds' => 5,
         ]);
         // The application booted with the default profile, whose adapters would hide a missing OpenMU binding.
@@ -243,6 +252,120 @@ final class OpenMuWebsiteTest extends TestCase
         $this->register('NewPlayer', 'password')->assertServiceUnavailable();
 
         Http::assertNothingSent();
+    }
+
+    /**
+     * Issues a ticket for the session's own account and ignores a name in the request.
+     */
+    public function test_game_client_receives_a_ticket_for_the_signed_in_account(): void
+    {
+        Http::fake([self::TICKET_URL => Http::response(['token' => 'one-time', 'expiresAt' => '2026-12-28T20:00:00Z'], 201)]);
+
+        $this->actingAs($this->account())
+            ->post('/game/ticket', ['username' => 'Victim'], ['Origin' => self::CLIENT_ORIGIN])
+            ->assertCreated()
+            ->assertExactJson(['token' => 'one-time', 'expiresAt' => '2026-12-28T20:00:00Z'])
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Access-Control-Allow-Origin', self::CLIENT_ORIGIN)
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::TICKET_URL
+            && $request->hasHeader('X-Api-Key', self::TICKET_KEY));
+    }
+
+    /**
+     * Answers a guest with a readable 401 instead of a redirect the game cannot follow.
+     */
+    public function test_ticket_requires_a_website_session(): void
+    {
+        $this->post('/game/ticket', [], ['Origin' => self::CLIENT_ORIGIN])
+            ->assertUnauthorized()
+            ->assertHeader('Access-Control-Allow-Origin', self::CLIENT_ORIGIN);
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Refuses every page other than the configured game client.
+     */
+    #[DataProvider('foreignOrigins')]
+    public function test_ticket_is_refused_for_another_origin(?string $origin, string $clientOrigin): void
+    {
+        config()->set('services.openmu.client_origin', $clientOrigin);
+
+        $this->actingAs($this->account())
+            ->post('/game/ticket', [], $origin === null ? [] : ['Origin' => $origin])
+            ->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * Returns origins that must not receive a ticket, with the configured client origin.
+     *
+     * @return array<string, array{string|null, string}>
+     */
+    public static function foreignOrigins(): array
+    {
+        return [
+            'missing' => [null, self::CLIENT_ORIGIN],
+            'sibling subdomain' => ['https://other.example.test', self::CLIENT_ORIGIN],
+            'lookalike' => ['https://play.example.test.evil.test', self::CLIENT_ORIGIN],
+            'insecure scheme' => ['http://play.example.test', self::CLIENT_ORIGIN],
+            'client not configured' => ['https://play.example.test', ''],
+        ];
+    }
+
+    /**
+     * Tells the game apart whether to wait or to report an outage.
+     */
+    #[DataProvider('failedTickets')]
+    public function test_failed_ticket_has_a_distinct_status(int $apiStatus, int $expectedStatus): void
+    {
+        Http::fake([self::TICKET_URL => Http::response('', $apiStatus)]);
+
+        $this->actingAs($this->account())
+            ->post('/game/ticket', [], ['Origin' => self::CLIENT_ORIGIN])
+            ->assertStatus($expectedStatus)
+            ->assertHeader('Content-Type', 'application/json');
+    }
+
+    /**
+     * Returns OpenMU answers and the status the game client sees.
+     *
+     * @return array<string, array{int, int}>
+     */
+    public static function failedTickets(): array
+    {
+        return [
+            'too many tickets' => [429, 429],
+            'rejected key' => [401, 503],
+            'unknown account' => [404, 503],
+            'server error' => [500, 503],
+            'success without a token' => [201, 503],
+        ];
+    }
+
+    /**
+     * Stops a client that keeps asking before it reaches OpenMU.
+     */
+    public function test_ticket_requests_are_limited_per_account(): void
+    {
+        Http::fake([self::TICKET_URL => Http::response(['token' => 'one-time', 'expiresAt' => '2026-12-28T20:00:00Z'], 201)]);
+        $this->actingAs($this->account());
+
+        // A foreign page must not spend the player's allowance.
+        $this->post('/game/ticket', [], ['Origin' => 'https://other.example.test'])->assertForbidden();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/game/ticket', [], ['Origin' => self::CLIENT_ORIGIN])->assertCreated();
+        }
+
+        $this->post('/game/ticket', [], ['Origin' => self::CLIENT_ORIGIN])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+        Http::assertSentCount(5);
     }
 
     /**

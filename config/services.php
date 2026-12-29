@@ -38,6 +38,8 @@ return [
     'openmu' => [
         'url' => env('OPENMU_API_URL'),
         'website_key' => env('OPENMU_WEBSITE_API_KEY'),
+        'login_ticket_key' => env('OPENMU_LOGIN_TICKET_API_KEY'),
+        'client_origin' => rtrim((string) env('GAME_CLIENT_ORIGIN', ''), '/'),
         'timeout_seconds' => max(1, (int) env('OPENMU_API_TIMEOUT_SECONDS', 10)),
     ],
 

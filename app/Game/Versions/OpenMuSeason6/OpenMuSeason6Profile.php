@@ -56,6 +56,7 @@ final readonly class OpenMuSeason6Profile implements GameVersionProfile
                 'rankings', 'rankings.data', 'events.index',
                 'news.*', 'guides.*', 'pages.*', 'downloads.*',
                 'register', 'register.store', 'login', 'login.store', 'logout', 'account.dashboard',
+                'game.ticket',
                 'admin.login', 'admin.login.store', 'admin.logout', 'admin.dashboard',
                 'admin.audit-log', 'admin.support', 'admin.modules.*', 'admin.website-settings.*',
                 'admin.social-links.*', 'admin.game-servers.*', 'admin.news-posts.*',

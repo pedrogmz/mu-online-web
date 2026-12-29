@@ -5,10 +5,12 @@ use App\Http\Middleware\EnforceDemoMode;
 use App\Http\Middleware\EnsureActiveAdministrator;
 use App\Http\Middleware\EnsureAdministratorPermission;
 use App\Http\Middleware\EnsureFullAdministrator;
+use App\Http\Middleware\EnsureGameClientOrigin;
 use App\Http\Middleware\EnsureGameProfileAvailable;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureNativeAccountServicesAvailable;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prependToPriorityList(AuthenticatesSessions::class, EnsureActiveAdministrator::class);
+        // Runs before authentication and rate limits, so a foreign page cannot use up a player's requests.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureGameClientOrigin::class);
         $middleware->alias([
             'admin.active' => EnsureActiveAdministrator::class,
             'admin.permission' => EnsureAdministratorPermission::class,
@@ -55,6 +59,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'token',
         ]);
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 'game/ticket') || $request->expectsJson(),
         );
     })->create();

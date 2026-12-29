@@ -3,11 +3,7 @@
 namespace App\Game\OpenMu;
 
 use App\Auth\Exceptions\AccountLoginUnavailable;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Factory as HttpFactory;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Log;
 use SensitiveParameter;
 
 /**
@@ -18,9 +14,9 @@ use SensitiveParameter;
 final readonly class OpenMuWebsiteApi
 {
     /**
-     * Creates the client with Laravel's HTTP factory.
+     * Creates the client with the shared API client.
      */
-    public function __construct(private HttpFactory $http) {}
+    public function __construct(private OpenMuApiClient $client) {}
 
     /**
      * Verifies one password and returns its account, or null when the credentials are wrong.
@@ -48,7 +44,7 @@ final readonly class OpenMuWebsiteApi
         $accountState = $response->json('state');
 
         if (! $response->ok() || ! is_string($accountName) || $accountName === '' || ! is_string($accountState)) {
-            throw $this->unexpectedAnswer('login', $response);
+            throw $this->client->unexpectedAnswer('login', $response);
         }
 
         return new OpenMuAccount($accountName, $accountState);
@@ -73,7 +69,7 @@ final readonly class OpenMuWebsiteApi
         return match ($response->status()) {
             201 => true,
             409 => false,
-            default => throw $this->unexpectedAnswer('accounts', $response),
+            default => throw $this->client->unexpectedAnswer('accounts', $response),
         };
     }
 
@@ -88,7 +84,7 @@ final readonly class OpenMuWebsiteApi
         $servers = $response->json('servers');
 
         if (! $response->ok() || ! is_array($servers)) {
-            throw $this->unexpectedAnswer('status', $response);
+            throw $this->client->unexpectedAnswer('status', $response);
         }
 
         $onlineServers = array_filter(
@@ -104,7 +100,7 @@ final readonly class OpenMuWebsiteApi
     }
 
     /**
-     * Sends one authenticated request without retrying, because a registration must not run twice.
+     * Calls one website function with the key limited to them.
      *
      * @param  array<string, string>  $payload
      *
@@ -112,55 +108,11 @@ final readonly class OpenMuWebsiteApi
      */
     private function send(string $method, string $path, #[SensitiveParameter] array $payload = []): Response
     {
-        $baseUrl = rtrim((string) config('services.openmu.url'), '/');
-        $apiKey = (string) config('services.openmu.website_key');
-
-        if ($baseUrl === '' || $apiKey === '') {
-            Log::error('The OpenMU website API is not configured.');
-
-            throw new OpenMuApiUnavailable('The OpenMU website API is not configured.');
-        }
-
-        $request = $this->request($baseUrl, $apiKey);
-
-        try {
-            return $method === 'GET'
-                ? $request->get($path)
-                : $request->post($path, $payload);
-        } catch (ConnectionException $exception) {
-            Log::warning('The OpenMU website API is unreachable.', ['path' => $path]);
-
-            throw new OpenMuApiUnavailable('The OpenMU website API is unreachable.', previous: $exception);
-        }
-    }
-
-    /**
-     * Prepares the JSON request; redirects stay off so the key never follows one to another host.
-     */
-    private function request(string $baseUrl, #[SensitiveParameter] string $apiKey): PendingRequest
-    {
-        $timeoutSeconds = max(1, (int) config('services.openmu.timeout_seconds', 10));
-
-        return $this->http
-            ->baseUrl($baseUrl.'/api/website')
-            ->withHeaders(['X-Api-Key' => $apiKey])
-            ->withoutRedirecting()
-            ->acceptJson()
-            ->asJson()
-            ->connectTimeout(3)
-            ->timeout($timeoutSeconds);
-    }
-
-    /**
-     * Logs an answer outside the API contract without its body and returns the matching failure.
-     */
-    private function unexpectedAnswer(string $path, Response $response): OpenMuApiUnavailable
-    {
-        Log::error('The OpenMU website API returned an unexpected answer.', [
-            'path' => $path,
-            'status' => $response->status(),
-        ]);
-
-        return new OpenMuApiUnavailable('The OpenMU website API returned an unexpected answer.');
+        return $this->client->send(
+            $method,
+            'website/'.$path,
+            (string) config('services.openmu.website_key'),
+            $payload,
+        );
     }
 }

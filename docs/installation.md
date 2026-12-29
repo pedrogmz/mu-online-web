@@ -212,6 +212,28 @@ private network or use HTTPS, because it carries player passwords.
 `GAME_DATA_SOURCE`, the `GAME_DB_*` values and `GAME_ACCOUNT_PASSWORD_SCHEME` are
 not used. The event schedule starts empty; add events in the administrator panel.
 
+#### Playing with the website session
+
+`POST /game/ticket` gives the browser game a single-use ticket for the signed-in
+account, so the player does not log in again. Tickets live for 90 seconds.
+
+```dotenv
+OPENMU_LOGIN_TICKET_API_KEY=
+GAME_CLIENT_ORIGIN=https://play.example.com
+```
+
+- Create a second API key with the login ticket role. It can enter the game as
+  any account, so keep it only in this application.
+- `GAME_CLIENT_ORIGIN` is the only page allowed to ask for tickets. It must be a
+  subdomain of the website's domain, because the session cookie is `SameSite=Lax`.
+- Leave `SESSION_DOMAIN=null`; the game subdomain never needs the cookie itself.
+- Players must use one website address. Redirect `www` to the main domain, or a
+  session opened on `www` is missing when the game asks for its ticket.
+
+The route answers `201` with `token` and `expiresAt`, `401` without a session,
+`403` for another origin, `429` after five tickets in a short time and `503`
+while OpenMU does not answer.
+
 OpenMU has no email activation, so a new account can enter the game at once. A
 ban does not end an open website session, but OpenMU still refuses the game login.
 

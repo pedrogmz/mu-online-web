@@ -87,6 +87,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredAccountController;
 use App\Http\Controllers\CharacterProfileController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\GameTicketController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\GuildProfileController;
 use App\Http\Controllers\InviteLinkController;
@@ -104,6 +105,7 @@ use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\VoteController;
 use App\Http\Controllers\WeeklyContestController;
+use App\Http\Middleware\EnsureGameClientOrigin;
 use App\Http\Middleware\SetLocale;
 use App\Modules\ServerModule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -247,6 +249,12 @@ Route::middleware('guest')->group(function (): void {
         ->middleware('throttle:login')
         ->name('login.store');
 });
+
+// The game client lives on another subdomain, so its origin is checked instead of a CSRF token.
+Route::post('/game/ticket', GameTicketController::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
+    ->middleware([EnsureGameClientOrigin::class, 'auth', 'demo:blocked', 'throttle:game-ticket'])
+    ->name('game.ticket');
 
 Route::middleware(['auth', 'demo:account'])->group(function (): void {
     Route::get('/account', AccountPageController::class)

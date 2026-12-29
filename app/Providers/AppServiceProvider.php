@@ -281,6 +281,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($limiterKey);
         });
 
+        RateLimiter::for('game-ticket', function (Request $request): Limit {
+            $accountId = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+            return Limit::perMinute(5)->by('game-ticket|'.$accountId);
+        });
+
         RateLimiter::for('registration', function (Request $request): Limit {
             $limiterKey = Str::transliterate('registration|'.$request->ip());
 
