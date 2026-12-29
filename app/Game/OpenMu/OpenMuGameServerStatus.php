@@ -11,11 +11,12 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 final readonly class OpenMuGameServerStatus implements GameServerStatus
 {
     /**
-     * Creates the reader with the API client and the shared cache.
+     * Creates the reader with the API client and the shared caches.
      */
     public function __construct(
         private OpenMuWebsiteApi $websiteApi,
         private CacheRepository $cache,
+        private OpenMuPublicDataCache $publicData,
     ) {}
 
     /**
@@ -51,7 +52,9 @@ final readonly class OpenMuGameServerStatus implements GameServerStatus
     private function read(): array
     {
         try {
-            $status = $this->websiteApi->status();
+            $status = $this->publicData->whileReachable(
+                fn (): OpenMuServerStatus => $this->websiteApi->status(),
+            );
         } catch (OpenMuApiUnavailable) {
             return ['isOnline' => false, 'players' => 0, 'capacity' => 0];
         }

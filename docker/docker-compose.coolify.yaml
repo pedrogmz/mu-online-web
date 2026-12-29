@@ -1,0 +1,176 @@
+# Coolify: website of an OpenMU server, next to the game stack on the same host.
+#
+# Resource setup (Coolify, build pack "Docker Compose"):
+#   Base Directory:          /
+#   Docker Compose Location: /docker/docker-compose.coolify.yaml
+#   Watch Paths:             docker/docker-compose.coolify.yaml
+#   Domain of "nginx":       https://mu.example.com  (redirect www to it)
+#
+# Nothing is built on the server: .github/workflows/ghcr.yml publishes the images.
+# Required variables: APP_URL, GAME_SERVER_NAME and OPENMU_WEBSITE_API_KEY.
+# Coolify generates SERVICE_PASSWORD_* once and keeps them between deployments.
+#
+# "openmu-network" is shared with the game stack. Service names are aliases there,
+# so the database and Redis stay out of it.
+
+x-application: &application
+    image: ghcr.io/pedrogmz/mu-online-web-app:${WEB_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    volumes:
+        # Only the uploads and backups: compiled views must not outlive their image.
+        - web-storage:/var/www/html/storage/app
+    networks:
+        - default
+        - openmu-network
+
+x-environment: &environment
+    APP_NAME: ${GAME_SERVER_NAME:?Set GAME_SERVER_NAME}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    # Exactly 32 characters, the length of an AES-256 key.
+    APP_KEY: ${SERVICE_PASSWORD_WEBAPPKEY}
+    APP_URL: ${APP_URL:?Set APP_URL, for example https://mu.example.com}
+    APP_LOCALE: ${APP_LOCALE:-en}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: ${LOG_LEVEL:-warning}
+    DB_CONNECTION: pgsql
+    DB_HOST: web-postgres
+    DB_PORT: "5432"
+    DB_DATABASE: muonline_web
+    DB_USERNAME: muonline_web
+    DB_PASSWORD: ${SERVICE_PASSWORD_WEBDATABASE}
+    REDIS_HOST: web-redis
+    SESSION_DRIVER: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    # Host-only cookie: the game subdomain never receives it.
+    SESSION_DOMAIN: "null"
+    SESSION_SECURE_COOKIE: "true"
+    SESSION_HTTP_ONLY: "true"
+    SESSION_SAME_SITE: lax
+    GAME_SERVER_PROFILE: openmu_season_6
+    GAME_EVENT_PROFILE: openmu_season_6
+    GAME_SERVER_NAME: ${GAME_SERVER_NAME:?Set GAME_SERVER_NAME}
+    GAME_SERVER_VERSION: ${GAME_SERVER_VERSION:-Season 6}
+    GAME_EVENT_TIMEZONE: ${GAME_TIMEZONE:-Europe/Madrid}
+    GAME_CONTENT_TIMEZONE: ${GAME_TIMEZONE:-Europe/Madrid}
+    GAME_WRITES_ENABLED: "true"
+    OPENMU_API_URL: ${OPENMU_API_URL:-http://openmu-server:8080}
+    OPENMU_WEBSITE_API_KEY: ${OPENMU_WEBSITE_API_KEY:?Set OPENMU_WEBSITE_API_KEY}
+    # Both stay empty until the game client can use the website session.
+    OPENMU_LOGIN_TICKET_API_KEY: ${OPENMU_LOGIN_TICKET_API_KEY:-}
+    GAME_CLIENT_ORIGIN: ${GAME_CLIENT_ORIGIN:-}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    MAIL_SCHEME: ${MAIL_SCHEME:-null}
+    MAIL_HOST: ${MAIL_HOST:-127.0.0.1}
+    MAIL_PORT: ${MAIL_PORT:-2525}
+    MAIL_USERNAME: ${MAIL_USERNAME:-null}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-null}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+
+services:
+    app:
+        <<: *application
+        environment:
+            <<: *environment
+            CONTAINER_ROLE: app
+            AUTO_MIGRATE: "true"
+        # The entrypoint has run the migrations. Seeds the server record and the legal pages,
+        # but not the demo news and downloads. It never overwrites edited pages.
+        command:
+            - sh
+            - -c
+            - |
+                for seeder in GameServerSeeder ContentPageSeeder; do
+                    php artisan db:seed --class="$$seeder" --force --no-interaction || echo "$$seeder failed" >&2
+                done
+                exec php-fpm
+        depends_on:
+            web-postgres:
+                condition: service_healthy
+            web-redis:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD-SHELL", "cgi-fcgi -bind -connect 127.0.0.1:9000 >/dev/null 2>&1 || exit 1"]
+            start_period: 60s
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+    queue:
+        <<: *application
+        stop_grace_period: 150s
+        environment:
+            <<: *environment
+            CONTAINER_ROLE: queue
+        depends_on:
+            app:
+                condition: service_healthy
+
+    scheduler:
+        <<: *application
+        environment:
+            <<: *environment
+            CONTAINER_ROLE: scheduler
+        depends_on:
+            app:
+                condition: service_healthy
+
+    nginx:
+        image: ghcr.io/pedrogmz/mu-online-web-nginx:${WEB_TAG:-latest}
+        pull_policy: always
+        restart: unless-stopped
+        environment:
+            SERVICE_FQDN_NGINX_80: ""
+        expose:
+            - "80"
+        volumes:
+            - web-storage:/var/www/html/storage/app:ro
+        depends_on:
+            # Nginx resolves "app" only when it starts.
+            app:
+                condition: service_healthy
+                restart: true
+        healthcheck:
+            test: ["CMD-SHELL", "wget --quiet --spider http://127.0.0.1/health || exit 1"]
+            start_period: 10s
+            interval: 15s
+            timeout: 5s
+            retries: 5
+
+    web-postgres:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: muonline_web
+            POSTGRES_PASSWORD: ${SERVICE_PASSWORD_WEBDATABASE}
+            POSTGRES_DB: muonline_web
+        volumes:
+            - web-database:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U muonline_web -d muonline_web"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    web-redis:
+        image: redis:8-alpine
+        restart: unless-stopped
+        command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+        volumes:
+            - web-redis:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+networks:
+    openmu-network:
+        external: true
+
+volumes:
+    web-storage:
+    web-database:
+    web-redis:

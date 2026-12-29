@@ -655,6 +655,40 @@ Use `/up` for process liveness and `/ready` for deployment readiness. The
 readiness endpoint checks the application database, cache and read-only game
 connection without exposing connection details.
 
+### Deployment on Coolify next to OpenMU
+
+`docker/docker-compose.coolify.yaml` runs the website with its own PostgreSQL and
+Redis, for the `openmu_season_6` profile. Nothing is built on the server: a push
+to `main` publishes both images to GHCR through `.github/workflows/ghcr.yml`.
+
+1. If the GHCR packages are private, the server must be signed in to `ghcr.io`
+   with a token that has `read:packages`.
+2. Create a Docker Compose resource with base directory `/` and compose location
+   `/docker/docker-compose.coolify.yaml`. Coolify and OpenMU must share the
+   external Docker network `openmu-network`, where OpenMU is `openmu-server`.
+3. Give the `nginx` service the website's domain and redirect `www` to it.
+4. Set the variables and deploy:
+
+```dotenv
+APP_URL=https://mu.example.com
+GAME_SERVER_NAME="My server"
+OPENMU_WEBSITE_API_KEY=
+```
+
+5. Create the administrator in the terminal of the `app` container with
+   `php artisan admin:create`.
+
+Optional variables are `GAME_SERVER_VERSION`, `GAME_TIMEZONE`, `WEB_TAG` (a
+`sha-<commit>` tag to roll back), `OPENMU_LOGIN_TICKET_API_KEY`,
+`GAME_CLIENT_ORIGIN` and the `MAIL_*` values. Keep `SERVICE_PASSWORD_WEBAPPKEY`
+and `SERVICE_PASSWORD_WEBDATABASE`: a new application key makes encrypted data
+unreadable, and the database keeps its first password.
+
+Migrations run at every start. The first start adds the legal pages, but no demo
+news or downloads. Behind Cloudflare, Nginx takes the visitor's address from
+`CF-Connecting-IP`; update the networks in `docker/nginx/external/default.conf`
+when Cloudflare publishes new ones.
+
 ## Scheduler and queue
 
 Do not add host cron entries for Laravel. The Compose stack runs

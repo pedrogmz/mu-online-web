@@ -18,7 +18,8 @@ final class ContentPageSeeder extends Seeder
     public function run(): void
     {
         foreach ($this->pages() as $page) {
-            NewsPost::query()->firstOrCreate(
+            // A page the administrator deleted keeps its slug and must stay deleted.
+            NewsPost::withTrashed()->firstOrCreate(
                 ['slug' => $page['slug']],
                 $page,
             );

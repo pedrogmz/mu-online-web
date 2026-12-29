@@ -12,10 +12,14 @@ use App\Game\Versions\Contracts\GameVersionProfile;
 use App\Models\AccountCredentialOperation;
 use App\Models\AccountRegistrationOperation;
 use App\Models\Administrator;
+use App\Models\NewsPost;
 use App\Models\WebsiteSetting;
 use App\Modules\ModuleManager;
 use App\Providers\AppServiceProvider;
 use App\Website\WebsiteSettingsManager;
+use Database\Seeders\ContentPageSeeder;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +27,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -417,6 +422,46 @@ final class OpenMuWebsiteTest extends TestCase
         $this->getJson('/rankings/data')->assertStatus(503);
         $this->get('/characters/Hero')->assertStatus(503);
         $this->actingAs($this->account())->get('/account')->assertOk()->assertSee('Owner');
+    }
+
+    /**
+     * Waits for one timeout at most, however many blocks of a page need OpenMU.
+     */
+    public function test_a_page_tries_an_unreachable_api_only_once(): void
+    {
+        $this->fakeApi(['*' => Http::failedConnection()]);
+
+        $this->get('/')->assertOk();
+
+        Http::assertSentCount(1);
+    }
+
+    /**
+     * Skips the scheduled tasks that need game data OpenMU does not offer.
+     */
+    public function test_scheduled_tasks_without_an_adapter_are_skipped(): void
+    {
+        $dueCommands = collect($this->app->make(Schedule::class)->events())
+            ->filter(fn (Event $event): bool => $event->filtersPass($this->app))
+            ->map(fn (Event $event): string => Str::afterLast((string) $event->command, ' '))
+            ->values()
+            ->all();
+
+        $this->assertSame(['invites:settle'], $dueCommands);
+    }
+
+    /**
+     * Keeps a deleted legal page deleted when a deployment seeds the pages again.
+     */
+    public function test_seeding_again_keeps_deleted_pages_deleted(): void
+    {
+        $this->seed(ContentPageSeeder::class);
+        NewsPost::query()->where('slug', 'cookies')->firstOrFail()->delete();
+
+        $this->seed(ContentPageSeeder::class);
+
+        $this->assertFalse(NewsPost::query()->where('slug', 'cookies')->exists());
+        $this->assertTrue(NewsPost::query()->where('slug', 'terms-of-use')->exists());
     }
 
     /**
